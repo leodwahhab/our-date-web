@@ -287,7 +287,12 @@ class VisitsIntegrationTest {
 		couple(ana, bruno);
 		UUID cafe = UUID.fromString(place(ana, "Menta Café"));
 		UUID park = UUID.fromString(place(ana, "Parque"));
+		// visit.date_id references date_plan (V5).
 		UUID date = UUID.randomUUID();
+		jdbc.update("""
+				INSERT INTO date_plan (id, couple_id, title, starts_at, travel_mode)
+				SELECT ?, couple_id, 'Our date', now(), 'WALK' FROM couple_member WHERE user_id = ?
+				""", date, ana.id());
 		LocalDate day = LocalDate.of(2026, 11, 28);
 
 		assertThat(visitService.createJointVisits(bruno.id(), date, List.of(cafe, park), day)).hasSize(4);

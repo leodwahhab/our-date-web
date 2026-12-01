@@ -119,6 +119,22 @@ public class VisitService {
 		Optional<UUID> partner = this.partners.partnerOf(confirmingUserId);
 		UUID coupleId = partner.isPresent() ? this.partners.coupleIdOf(confirmingUserId).orElseThrow() : null;
 		List<UUID> people = partner.map(p -> List.of(confirmingUserId, p)).orElse(List.of(confirmingUserId));
+		return insertForDate(people, coupleId, dateId, placeIds, visitedOn);
+	}
+
+	/**
+	 * Like {@link #createJointVisits} for a personal date (made while solo, or the copy kept after
+	 * leaving): only {@code userId} gets a visit at each place, never joint, even if they are in a
+	 * couple now (their current partner wasn't on that date). Idempotent the same way.
+	 * @return ids of the visits created by this call
+	 */
+	@Transactional
+	public List<UUID> createOwnVisits(UUID userId, UUID dateId, Collection<UUID> placeIds, LocalDate visitedOn) {
+		return insertForDate(List.of(userId), null, dateId, placeIds, visitedOn);
+	}
+
+	private List<UUID> insertForDate(List<UUID> people, UUID coupleId, UUID dateId, Collection<UUID> placeIds,
+			LocalDate visitedOn) {
 		List<UUID> created = new ArrayList<>();
 		for (UUID placeId : new LinkedHashSet<>(placeIds)) {
 			for (UUID person : people) {

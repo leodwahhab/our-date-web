@@ -189,6 +189,454 @@
         "tags" : [ "couple-controller" ]
       }
     },
+    "/api/dates" : {
+      "get" : {
+        "operationId" : "listDates",
+        "parameters" : [ {
+          "description" : "Only dates starting from now (UPCOMING) or before now (PAST)",
+          "in" : "query",
+          "name" : "when",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "enum" : [ "UPCOMING", "PAST" ]
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/DateListResponse"
+                }
+              }
+            },
+            "description" : "UPCOMING: soonest first. PAST: most recent first. Absent: all, soonest first."
+          }
+        },
+        "summary" : "My dates and my couple's dates",
+        "tags" : [ "date-controller" ]
+      },
+      "post" : {
+        "operationId" : "createDate",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/DateFields"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/DateResponse"
+                }
+              }
+            },
+            "description" : "The date"
+          },
+          "400" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiProblem"
+                }
+              }
+            },
+            "description" : "A bad field (blank title, no stops, more than 25 stops)"
+          },
+          "404" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiProblem"
+                }
+              }
+            },
+            "description" : "place_not_found (a stop)"
+          }
+        },
+        "summary" : "Plan a date: shared with my couple if I'm in one, personal while solo",
+        "tags" : [ "date-controller" ]
+      }
+    },
+    "/api/dates/{id}" : {
+      "delete" : {
+        "operationId" : "deleteDate",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "204" : {
+            "description" : "Deleted"
+          },
+          "404" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiProblem"
+                }
+              }
+            },
+            "description" : "date_not_found"
+          }
+        },
+        "summary" : "Delete a date for both of us (visits it created stay)",
+        "tags" : [ "date-controller" ]
+      },
+      "get" : {
+        "operationId" : "getDate",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/DateResponse"
+                }
+              }
+            },
+            "description" : "The date"
+          },
+          "404" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiProblem"
+                }
+              }
+            },
+            "description" : "date_not_found"
+          }
+        },
+        "summary" : "One date",
+        "tags" : [ "date-controller" ]
+      },
+      "put" : {
+        "operationId" : "updateDate",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/DateFields"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/DateResponse"
+                }
+              }
+            },
+            "description" : "The updated date"
+          },
+          "400" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiProblem"
+                }
+              }
+            },
+            "description" : "A bad field"
+          },
+          "404" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiProblem"
+                }
+              }
+            },
+            "description" : "date_not_found, place_not_found"
+          },
+          "409" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiProblem"
+                }
+              }
+            },
+            "description" : "date_closed (done or cancelled)"
+          }
+        },
+        "summary" : "Edit a planned date (last write wins) and my note on it",
+        "tags" : [ "date-controller" ]
+      }
+    },
+    "/api/dates/{id}/cancel" : {
+      "post" : {
+        "operationId" : "cancelDate",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/DateResponse"
+                }
+              }
+            },
+            "description" : "The cancelled date. Cancelling again changes nothing."
+          },
+          "404" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiProblem"
+                }
+              }
+            },
+            "description" : "date_not_found"
+          },
+          "409" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiProblem"
+                }
+              }
+            },
+            "description" : "date_already_done"
+          }
+        },
+        "summary" : "\"It didn't happen\": cancel the date (no visits)",
+        "tags" : [ "date-controller" ]
+      }
+    },
+    "/api/dates/{id}/confirm" : {
+      "post" : {
+        "operationId" : "confirmDate",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ConfirmDateRequest"
+              }
+            }
+          }
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/DateResponse"
+                }
+              }
+            },
+            "description" : "The done date. Confirming again changes nothing."
+          },
+          "400" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiProblem"
+                }
+              }
+            },
+            "description" : "invalid_visit_date (not the date's day)"
+          },
+          "404" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiProblem"
+                }
+              }
+            },
+            "description" : "date_not_found"
+          },
+          "409" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiProblem"
+                }
+              }
+            },
+            "description" : "date_not_started, date_cancelled"
+          }
+        },
+        "summary" : "\"It happened\": mark the date done and log a visit at each stop for both of us",
+        "tags" : [ "date-controller" ]
+      }
+    },
+    "/api/dates/{id}/stops" : {
+      "post" : {
+        "operationId" : "addDateStop",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/AddDateStopRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/DateResponse"
+                }
+              }
+            },
+            "description" : "The updated date"
+          },
+          "404" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiProblem"
+                }
+              }
+            },
+            "description" : "date_not_found, place_not_found"
+          },
+          "409" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiProblem"
+                }
+              }
+            },
+            "description" : "date_closed, too_many_stops"
+          }
+        },
+        "summary" : "Add a stop at the end of a planned date",
+        "tags" : [ "date-controller" ]
+      },
+      "put" : {
+        "operationId" : "setDateStops",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/DateStopsRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/DateResponse"
+                }
+              }
+            },
+            "description" : "The updated date"
+          },
+          "400" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiProblem"
+                }
+              }
+            },
+            "description" : "No stops, or more than 25"
+          },
+          "404" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiProblem"
+                }
+              }
+            },
+            "description" : "date_not_found, place_not_found"
+          },
+          "409" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiProblem"
+                }
+              }
+            },
+            "description" : "date_closed"
+          }
+        },
+        "summary" : "Replace a planned date's ordered stops",
+        "tags" : [ "date-controller" ]
+      }
+    },
     "/api/invites/{code}" : {
       "get" : {
         "operationId" : "previewInvite",
@@ -931,6 +1379,16 @@
   },
   "components" : {
     "schemas" : {
+      "AddDateStopRequest" : {
+        "type" : "object",
+        "properties" : {
+          "placeId" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        },
+        "required" : [ "placeId" ]
+      },
       "ApiProblem" : {
         "type" : "object",
         "description" : "RFC 9457 problem detail. `code` is a stable, machine-readable error code.",
@@ -956,6 +1414,16 @@
           }
         },
         "required" : [ "status" ]
+      },
+      "ConfirmDateRequest" : {
+        "type" : "object",
+        "properties" : {
+          "visitedOn" : {
+            "type" : "string",
+            "format" : "date",
+            "description" : "The date's day in the person's time zone (yyyy-MM-dd), used for the visits. Absent: the start time's UTC day."
+          }
+        }
       },
       "CoupleResponse" : {
         "type" : "object",
@@ -1028,6 +1496,184 @@
           }
         },
         "required" : [ "exportedAt", "format", "sections" ]
+      },
+      "DateFields" : {
+        "type" : "object",
+        "description" : "A date's plan. Saving replaces all of it (last write wins).",
+        "properties" : {
+          "note" : {
+            "type" : "string",
+            "description" : "The caller's own note. Omitted or blank: removed. The partner's note is never changed.",
+            "maxLength" : 2000,
+            "minLength" : 0
+          },
+          "startsAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "stopPlaceIds" : {
+            "type" : "array",
+            "description" : "Our place ids, in route order. A place may appear more than once.",
+            "items" : {
+              "type" : "string",
+              "format" : "uuid"
+            },
+            "maxItems" : 25,
+            "minItems" : 1
+          },
+          "title" : {
+            "type" : "string",
+            "maxLength" : 120,
+            "minLength" : 0
+          },
+          "travelMode" : {
+            "type" : "string",
+            "enum" : [ "WALK", "DRIVE", "TRANSIT" ]
+          }
+        },
+        "required" : [ "startsAt", "stopPlaceIds", "title", "travelMode" ]
+      },
+      "DateListResponse" : {
+        "type" : "object",
+        "properties" : {
+          "dates" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/DateResponse"
+            }
+          }
+        },
+        "required" : [ "dates" ]
+      },
+      "DateNoteResponse" : {
+        "type" : "object",
+        "description" : "One person's note on a date. Both partners read each other's notes on a shared date.",
+        "properties" : {
+          "author" : {
+            "$ref" : "#/components/schemas/DatePersonResponse"
+          },
+          "body" : {
+            "type" : "string"
+          },
+          "mine" : {
+            "type" : "boolean",
+            "description" : "The caller wrote it (and edits it through the date's note field)"
+          },
+          "updatedAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          }
+        },
+        "required" : [ "author", "body", "mine", "updatedAt" ]
+      },
+      "DatePersonResponse" : {
+        "type" : "object",
+        "properties" : {
+          "avatarUrl" : {
+            "type" : "string",
+            "description" : "Profile photo. Absent: show initials."
+          },
+          "displayName" : {
+            "type" : "string"
+          },
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        },
+        "required" : [ "displayName", "id" ]
+      },
+      "DateResponse" : {
+        "type" : "object",
+        "description" : "A date the caller may see",
+        "properties" : {
+          "awaitingConfirmation" : {
+            "type" : "boolean",
+            "description" : "Planned and its time has passed: ask \"Did this happen?\""
+          },
+          "createdAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "createdBy" : {
+            "$ref" : "#/components/schemas/DatePersonResponse",
+            "description" : "Absent if they deleted their account"
+          },
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "notes" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/DateNoteResponse"
+            }
+          },
+          "shared" : {
+            "type" : "boolean",
+            "description" : "Belongs to the caller's couple (both partners see and edit it). False: a personal date only the caller sees."
+          },
+          "startsAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "status" : {
+            "type" : "string",
+            "enum" : [ "PLANNED", "DONE", "CANCELLED" ]
+          },
+          "stops" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/DateStopResponse"
+            }
+          },
+          "title" : {
+            "type" : "string"
+          },
+          "travelMode" : {
+            "type" : "string",
+            "enum" : [ "WALK", "DRIVE", "TRANSIT" ]
+          },
+          "updatedAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "updatedBy" : {
+            "$ref" : "#/components/schemas/DatePersonResponse",
+            "description" : "Who changed it last. Absent if they deleted their account."
+          }
+        },
+        "required" : [ "awaitingConfirmation", "createdAt", "id", "notes", "shared", "startsAt", "status", "stops", "title", "travelMode", "updatedAt" ]
+      },
+      "DateStopResponse" : {
+        "type" : "object",
+        "properties" : {
+          "place" : {
+            "$ref" : "#/components/schemas/PlaceResponse"
+          },
+          "position" : {
+            "type" : "integer",
+            "format" : "int32",
+            "description" : "0-based order in the route"
+          }
+        },
+        "required" : [ "place", "position" ]
+      },
+      "DateStopsRequest" : {
+        "type" : "object",
+        "properties" : {
+          "placeIds" : {
+            "type" : "array",
+            "description" : "Our place ids, in route order",
+            "items" : {
+              "type" : "string",
+              "format" : "uuid"
+            },
+            "maxItems" : 25,
+            "minItems" : 1
+          }
+        },
+        "required" : [ "placeIds" ]
       },
       "InvitePreviewResponse" : {
         "type" : "object",

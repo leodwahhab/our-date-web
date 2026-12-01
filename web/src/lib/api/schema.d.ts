@@ -76,6 +76,95 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/dates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** My dates and my couple's dates */
+        get: operations["listDates"];
+        put?: never;
+        /** Plan a date: shared with my couple if I'm in one, personal while solo */
+        post: operations["createDate"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/dates/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** One date */
+        get: operations["getDate"];
+        /** Edit a planned date (last write wins) and my note on it */
+        put: operations["updateDate"];
+        post?: never;
+        /** Delete a date for both of us (visits it created stay) */
+        delete: operations["deleteDate"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/dates/{id}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** "It didn't happen": cancel the date (no visits) */
+        post: operations["cancelDate"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/dates/{id}/confirm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** "It happened": mark the date done and log a visit at each stop for both of us */
+        post: operations["confirmDate"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/dates/{id}/stops": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Replace a planned date's ordered stops */
+        put: operations["setDateStops"];
+        /** Add a stop at the end of a planned date */
+        post: operations["addDateStop"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/invites/{code}": {
         parameters: {
             query?: never;
@@ -314,6 +403,10 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        AddDateStopRequest: {
+            /** Format: uuid */
+            placeId: string;
+        };
         /** @description RFC 9457 problem detail. `code` is a stable, machine-readable error code. */
         ApiProblem: {
             code?: string;
@@ -323,6 +416,13 @@ export interface components {
             status: number;
             title?: string;
             type?: string;
+        };
+        ConfirmDateRequest: {
+            /**
+             * Format: date
+             * @description The date's day in the person's time zone (yyyy-MM-dd), used for the visits. Absent: the start time's UTC day.
+             */
+            visitedOn?: string;
         };
         CoupleResponse: {
             /** Format: date-time */
@@ -357,6 +457,75 @@ export interface components {
             sections: {
                 [key: string]: unknown;
             };
+        };
+        /** @description A date's plan. Saving replaces all of it (last write wins). */
+        DateFields: {
+            /** @description The caller's own note. Omitted or blank: removed. The partner's note is never changed. */
+            note?: string;
+            /** Format: date-time */
+            startsAt: string;
+            /** @description Our place ids, in route order. A place may appear more than once. */
+            stopPlaceIds: string[];
+            title: string;
+            /** @enum {string} */
+            travelMode: "WALK" | "DRIVE" | "TRANSIT";
+        };
+        DateListResponse: {
+            dates: components["schemas"]["DateResponse"][];
+        };
+        /** @description One person's note on a date. Both partners read each other's notes on a shared date. */
+        DateNoteResponse: {
+            author: components["schemas"]["DatePersonResponse"];
+            body: string;
+            /** @description The caller wrote it (and edits it through the date's note field) */
+            mine: boolean;
+            /** Format: date-time */
+            updatedAt: string;
+        };
+        DatePersonResponse: {
+            /** @description Profile photo. Absent: show initials. */
+            avatarUrl?: string;
+            displayName: string;
+            /** Format: uuid */
+            id: string;
+        };
+        /** @description A date the caller may see */
+        DateResponse: {
+            /** @description Planned and its time has passed: ask "Did this happen?" */
+            awaitingConfirmation: boolean;
+            /** Format: date-time */
+            createdAt: string;
+            /** @description Absent if they deleted their account */
+            createdBy?: components["schemas"]["DatePersonResponse"];
+            /** Format: uuid */
+            id: string;
+            notes: components["schemas"]["DateNoteResponse"][];
+            /** @description Belongs to the caller's couple (both partners see and edit it). False: a personal date only the caller sees. */
+            shared: boolean;
+            /** Format: date-time */
+            startsAt: string;
+            /** @enum {string} */
+            status: "PLANNED" | "DONE" | "CANCELLED";
+            stops: components["schemas"]["DateStopResponse"][];
+            title: string;
+            /** @enum {string} */
+            travelMode: "WALK" | "DRIVE" | "TRANSIT";
+            /** Format: date-time */
+            updatedAt: string;
+            /** @description Who changed it last. Absent if they deleted their account. */
+            updatedBy?: components["schemas"]["DatePersonResponse"];
+        };
+        DateStopResponse: {
+            place: components["schemas"]["PlaceResponse"];
+            /**
+             * Format: int32
+             * @description 0-based order in the route
+             */
+            position: number;
+        };
+        DateStopsRequest: {
+            /** @description Our place ids, in route order */
+            placeIds: string[];
         };
         InvitePreviewResponse: {
             code: string;
@@ -739,6 +908,374 @@ export interface operations {
             };
             /** @description not_in_couple */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiProblem"];
+                };
+            };
+        };
+    };
+    listDates: {
+        parameters: {
+            query?: {
+                /** @description Only dates starting from now (UPCOMING) or before now (PAST) */
+                when?: "UPCOMING" | "PAST";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description UPCOMING: soonest first. PAST: most recent first. Absent: all, soonest first. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DateListResponse"];
+                };
+            };
+        };
+    };
+    createDate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DateFields"];
+            };
+        };
+        responses: {
+            /** @description The date */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DateResponse"];
+                };
+            };
+            /** @description A bad field (blank title, no stops, more than 25 stops) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiProblem"];
+                };
+            };
+            /** @description place_not_found (a stop) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiProblem"];
+                };
+            };
+        };
+    };
+    getDate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The date */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DateResponse"];
+                };
+            };
+            /** @description date_not_found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiProblem"];
+                };
+            };
+        };
+    };
+    updateDate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DateFields"];
+            };
+        };
+        responses: {
+            /** @description The updated date */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DateResponse"];
+                };
+            };
+            /** @description A bad field */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiProblem"];
+                };
+            };
+            /** @description date_not_found, place_not_found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiProblem"];
+                };
+            };
+            /** @description date_closed (done or cancelled) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiProblem"];
+                };
+            };
+        };
+    };
+    deleteDate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Deleted */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description date_not_found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiProblem"];
+                };
+            };
+        };
+    };
+    cancelDate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The cancelled date. Cancelling again changes nothing. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DateResponse"];
+                };
+            };
+            /** @description date_not_found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiProblem"];
+                };
+            };
+            /** @description date_already_done */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiProblem"];
+                };
+            };
+        };
+    };
+    confirmDate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["ConfirmDateRequest"];
+            };
+        };
+        responses: {
+            /** @description The done date. Confirming again changes nothing. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DateResponse"];
+                };
+            };
+            /** @description invalid_visit_date (not the date's day) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiProblem"];
+                };
+            };
+            /** @description date_not_found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiProblem"];
+                };
+            };
+            /** @description date_not_started, date_cancelled */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiProblem"];
+                };
+            };
+        };
+    };
+    setDateStops: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DateStopsRequest"];
+            };
+        };
+        responses: {
+            /** @description The updated date */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DateResponse"];
+                };
+            };
+            /** @description No stops, or more than 25 */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiProblem"];
+                };
+            };
+            /** @description date_not_found, place_not_found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiProblem"];
+                };
+            };
+            /** @description date_closed */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiProblem"];
+                };
+            };
+        };
+    };
+    addDateStop: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AddDateStopRequest"];
+            };
+        };
+        responses: {
+            /** @description The updated date */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DateResponse"];
+                };
+            };
+            /** @description date_not_found, place_not_found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiProblem"];
+                };
+            };
+            /** @description date_closed, too_many_stops */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };

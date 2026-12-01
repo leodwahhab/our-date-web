@@ -204,4 +204,18 @@ class VisitServiceTest {
 		verify(repo, times(1)).insertForDate(any(), eq(ANA), eq(PLACE), eq(date), isNull(), isNull());
 	}
 
+	@Test
+	void aConfirmedPersonalDateCreatesOnlyTheOwnersSoloVisitsEvenInACouple() {
+		inCouple();
+		UUID date = UUID.randomUUID();
+		LocalDate day = LocalDate.of(2026, 11, 28);
+		given(repo.insertForDate(any(), any(), any(), any(), any(), any()))
+			.willAnswer(inv -> Optional.of(inv.getArgument(0, UUID.class)));
+
+		assertThat(service.createOwnVisits(ANA, date, List.of(PLACE, PLACE), day)).hasSize(1);
+
+		verify(repo, times(1)).insertForDate(any(), eq(ANA), eq(PLACE), eq(date), eq(day), isNull());
+		verify(repo, never()).insertForDate(any(), eq(BRUNO), any(), any(), any(), any());
+	}
+
 }
