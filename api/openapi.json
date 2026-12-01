@@ -12,37 +12,90 @@
     "bearerAuth" : [ ]
   } ],
   "paths" : {
-    "/api/ping" : {
+    "/api/me" : {
       "get" : {
-        "operationId" : "ping",
+        "operationId" : "getMe",
         "responses" : {
           "200" : {
             "content" : {
               "application/json" : {
                 "schema" : {
-                  "$ref" : "#/components/schemas/PingResponse"
+                  "$ref" : "#/components/schemas/MeResponse"
                 }
               }
             },
             "description" : "OK"
           }
         },
-        "security" : [ ],
-        "summary" : "Check that the API is reachable",
-        "tags" : [ "ping-controller" ]
+        "summary" : "Get the signed-in user's profile",
+        "tags" : [ "me-controller" ]
+      },
+      "patch" : {
+        "operationId" : "updateMe",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/UpdateMeRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/MeResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Change the signed-in user's display name",
+        "tags" : [ "me-controller" ]
       }
     }
   },
   "components" : {
     "schemas" : {
-      "PingResponse" : {
+      "MeResponse" : {
         "type" : "object",
         "properties" : {
-          "status" : {
+          "avatarUrl" : {
+            "type" : "string",
+            "description" : "Profile photo (from Google). Absent: show initials."
+          },
+          "createdAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "displayName" : {
             "type" : "string"
+          },
+          "email" : {
+            "type" : "string",
+            "description" : "Email from the access token. Not stored by the API."
+          },
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
           }
         },
-        "required" : [ "status" ]
+        "required" : [ "createdAt", "displayName", "id" ]
+      },
+      "UpdateMeRequest" : {
+        "type" : "object",
+        "properties" : {
+          "displayName" : {
+            "type" : "string",
+            "maxLength" : 80,
+            "minLength" : 0
+          }
+        },
+        "required" : [ "displayName" ]
       }
     },
     "securitySchemes" : {

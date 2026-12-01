@@ -2,7 +2,6 @@ package com.ourdate.api.openapi;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import java.nio.charset.StandardCharsets;
@@ -42,7 +41,7 @@ class OpenApiSpecTest {
 		String normalized = spec.replace("\r\n", "\n").strip() + "\n";
 		Files.writeString(SPEC_FILE, normalized, StandardCharsets.UTF_8);
 
-		assertThat(normalized).contains("\"/api/ping\"");
+		assertThat(normalized).contains("\"/api/me\"").doesNotContain("CurrentUser");
 	}
 
 	@Test
@@ -51,8 +50,8 @@ class OpenApiSpecTest {
 	}
 
 	@Test
-	void pingIsPublic() throws Exception {
-		mvc.perform(get("/api/ping")).andExpect(status().isOk()).andExpect(jsonPath("$.status").value("ok"));
+	void apiRequiresAToken() throws Exception {
+		mvc.perform(get("/api/me")).andExpect(status().isUnauthorized());
 	}
 
 }

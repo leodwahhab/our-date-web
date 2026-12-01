@@ -3,7 +3,11 @@ import { createApiClient } from "./client";
 
 function fakeFetch() {
   return vi.fn<(request: Request) => Promise<Response>>(async () =>
-    Response.json({ status: "ok" }),
+    Response.json({
+      id: "8f6b2c4e-0d1a-4c55-9a6e-2b1f3c4d5e6f",
+      displayName: "Ana",
+      createdAt: "2026-12-01T10:00:00Z",
+    }),
   );
 }
 
@@ -12,12 +16,12 @@ describe("createApiClient", () => {
     const fetch = fakeFetch();
     const client = createApiClient({ baseUrl: "https://api.test", fetch });
 
-    const { data, error } = await client.GET("/api/ping");
+    const { data, error } = await client.GET("/api/me");
 
     expect(error).toBeUndefined();
-    expect(data?.status).toBe("ok");
+    expect(data?.displayName).toBe("Ana");
     const request = fetch.mock.calls[0][0];
-    expect(request.url).toBe("https://api.test/api/ping");
+    expect(request.url).toBe("https://api.test/api/me");
     expect(request.headers.get("Authorization")).toBeNull();
   });
 
@@ -29,7 +33,7 @@ describe("createApiClient", () => {
       getAccessToken: async () => "token-123",
     });
 
-    await client.GET("/api/ping");
+    await client.GET("/api/me");
 
     expect(fetch.mock.calls[0][0].headers.get("Authorization")).toBe(
       "Bearer token-123",
@@ -44,7 +48,7 @@ describe("createApiClient", () => {
       getAccessToken: () => null,
     });
 
-    await client.GET("/api/ping");
+    await client.GET("/api/me");
 
     expect(fetch.mock.calls[0][0].headers.get("Authorization")).toBeNull();
   });

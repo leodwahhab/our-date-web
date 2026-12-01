@@ -24,7 +24,10 @@ CI (`.github/workflows/`) runs on path filters: `web.yml` for `web/**`, `api.yml
 5. **Authentication > Sign In / Providers**: keep **Email** on (magic link; the built-in sender is
    rate-limited but enough for the MVP) and turn on **Google** with the client from
    [Google sign-in](#google-sign-in) below.
-6. **Authentication > Emails > Magic Link**: the default template works. The web app passes
+6. **Project settings > Data API**: turn the Data API off. The Spring API is the only database
+   client; migrations also enable RLS with no policies on every table, so the anon key can read
+   nothing even if the Data API stays on.
+7. **Authentication > Emails > Magic Link**: the default template works. The web app passes
    `/auth/callback` as the redirect, so it must match the redirect URLs from step 3.
 
 ### 2. Render service (API)
@@ -39,6 +42,7 @@ CI (`.github/workflows/`) runs on path filters: `web.yml` for `web/**`, `api.yml
    | `DATABASE_USERNAME` | `postgres.<project-ref>` |
    | `DATABASE_PASSWORD` | the database password |
    | `SUPABASE_JWKS_URL` | `https://<project-ref>.supabase.co/auth/v1/.well-known/jwks.json` |
+   | `SUPABASE_JWT_ISSUER` | `https://<project-ref>.supabase.co/auth/v1` (tokens with another `iss` are rejected) |
    | `CORS_ALLOWED_ORIGINS` | the Vercel production URL, e.g. `https://ourdate.vercel.app` (comma-separated for more) |
 
 3. The health check is `/actuator/health`. Render deploys `main` only after its GitHub checks pass

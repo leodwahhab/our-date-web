@@ -28,6 +28,9 @@ services:
       # https://<project-ref>.supabase.co/auth/v1/.well-known/jwks.json
       - key: SUPABASE_JWKS_URL
         sync: false
+      # https://<project-ref>.supabase.co/auth/v1
+      - key: SUPABASE_JWT_ISSUER
+        sync: false
       # Comma-separated, e.g. https://ourdate.vercel.app
       - key: CORS_ALLOWED_ORIGINS
         sync: false
