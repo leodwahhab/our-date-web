@@ -135,6 +135,74 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/places/pois": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Places of one category inside the visible map area */
+        get: operations["listPois"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/places/search": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Search places by name or address (autocomplete) */
+        get: operations["searchPlaces"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/routes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Route through ordered stops (no reordering) */
+        post: operations["getRoute"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/routes/modes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Travel modes the route provider supports */
+        get: operations["listRouteModes"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -208,6 +276,56 @@ export interface components {
             id: string;
             /** Format: date-time */
             joinedAt: string;
+        };
+        PlaceSearchResponse: {
+            results: components["schemas"]["ProviderPlaceResponse"][];
+        };
+        PoiListResponse: {
+            pois: components["schemas"]["ProviderPlaceResponse"][];
+            /** @description More places exist here than were returned; zoom in to see them. */
+            truncated: boolean;
+        };
+        /** @description A place as the map provider describes it. Not stored until someone interacts with it; send it to upsertPlace to get our place id. */
+        ProviderPlaceResponse: {
+            /** @description One line, e.g. "Avenida Paulista, 1499, São Paulo". Absent if unknown. */
+            address?: string;
+            /** @enum {string} */
+            category: "RESTAURANT" | "BAR" | "CLUB" | "CAFE" | "PARK" | "THEATER" | "CINEMA" | "MUSEUM" | "OTHER";
+            /** Format: double */
+            lat: number;
+            /** Format: double */
+            lon: number;
+            name: string;
+            /** @example osm */
+            provider: string;
+            /** @example N2576273169 */
+            providerId: string;
+        };
+        RouteModesResponse: {
+            /** @description Modes getRoute accepts. TRANSIT only if the provider supports it. */
+            modes: ("WALK" | "DRIVE" | "TRANSIT")[];
+        };
+        RoutePoint: {
+            /** Format: double */
+            lat: number;
+            /** Format: double */
+            lon: number;
+        };
+        RouteRequest: {
+            /** @enum {string} */
+            mode: "WALK" | "DRIVE" | "TRANSIT";
+            /** @description 2 to 25 stops, in visiting order */
+            points: components["schemas"]["RoutePoint"][];
+        };
+        RouteResponse: {
+            /** Format: double */
+            distanceMeters: number;
+            /** Format: double */
+            durationSeconds: number;
+            /** @enum {string} */
+            mode: "WALK" | "DRIVE" | "TRANSIT";
+            /** @description The line to draw, in order */
+            path: components["schemas"]["RoutePoint"][];
         };
         UpdateMeRequest: {
             displayName: string;
@@ -531,6 +649,174 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["DataExportResponse"];
+                };
+            };
+        };
+    };
+    listPois: {
+        parameters: {
+            query: {
+                south: number;
+                west: number;
+                north: number;
+                east: number;
+                category: "RESTAURANT" | "BAR" | "CLUB" | "CAFE" | "PARK" | "THEATER" | "CINEMA" | "MUSEUM" | "OTHER";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Up to 500 places */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PoiListResponse"];
+                };
+            };
+            /** @description invalid_area or unsupported_category (OTHER) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiProblem"];
+                };
+            };
+            /** @description area_too_large: zoom in */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiProblem"];
+                };
+            };
+            /** @description places_unavailable: the POI service failed */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiProblem"];
+                };
+            };
+        };
+    };
+    searchPlaces: {
+        parameters: {
+            query: {
+                q: string;
+                /** @description Centre of the visible map, to rank nearby results first */
+                lat?: number;
+                /** @description Centre of the visible map */
+                lon?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Up to 8 results, best first */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlaceSearchResponse"];
+                };
+            };
+            /** @description Bad parameters */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiProblem"];
+                };
+            };
+            /** @description places_unavailable: the search service failed */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiProblem"];
+                };
+            };
+        };
+    };
+    getRoute: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RouteRequest"];
+            };
+        };
+        responses: {
+            /** @description The route */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RouteResponse"];
+                };
+            };
+            /** @description Bad request (fewer than 2 or more than 25 points) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiProblem"];
+                };
+            };
+            /** @description route_mode_unsupported or route_not_found */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiProblem"];
+                };
+            };
+            /** @description places_unavailable: the routing service failed */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiProblem"];
+                };
+            };
+        };
+    };
+    listRouteModes: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Supported modes */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RouteModesResponse"];
                 };
             };
         };

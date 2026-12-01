@@ -332,6 +332,253 @@
         "summary" : "Download my data as JSON",
         "tags" : [ "export-controller" ]
       }
+    },
+    "/api/places/pois" : {
+      "get" : {
+        "operationId" : "listPois",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "south",
+          "required" : true,
+          "schema" : {
+            "type" : "number",
+            "format" : "double",
+            "maximum" : 90.0,
+            "minimum" : -90.0
+          }
+        }, {
+          "in" : "query",
+          "name" : "west",
+          "required" : true,
+          "schema" : {
+            "type" : "number",
+            "format" : "double",
+            "maximum" : 180.0,
+            "minimum" : -180.0
+          }
+        }, {
+          "in" : "query",
+          "name" : "north",
+          "required" : true,
+          "schema" : {
+            "type" : "number",
+            "format" : "double",
+            "maximum" : 90.0,
+            "minimum" : -90.0
+          }
+        }, {
+          "in" : "query",
+          "name" : "east",
+          "required" : true,
+          "schema" : {
+            "type" : "number",
+            "format" : "double",
+            "maximum" : 180.0,
+            "minimum" : -180.0
+          }
+        }, {
+          "in" : "query",
+          "name" : "category",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "enum" : [ "RESTAURANT", "BAR", "CLUB", "CAFE", "PARK", "THEATER", "CINEMA", "MUSEUM", "OTHER" ]
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PoiListResponse"
+                }
+              }
+            },
+            "description" : "Up to 500 places"
+          },
+          "400" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiProblem"
+                }
+              }
+            },
+            "description" : "invalid_area or unsupported_category (OTHER)"
+          },
+          "422" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiProblem"
+                }
+              }
+            },
+            "description" : "area_too_large: zoom in"
+          },
+          "503" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiProblem"
+                }
+              }
+            },
+            "description" : "places_unavailable: the POI service failed"
+          }
+        },
+        "summary" : "Places of one category inside the visible map area",
+        "tags" : [ "discovery-controller" ]
+      }
+    },
+    "/api/places/search" : {
+      "get" : {
+        "operationId" : "searchPlaces",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "q",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "maxLength" : 200,
+            "minLength" : 2
+          }
+        }, {
+          "description" : "Centre of the visible map, to rank nearby results first",
+          "in" : "query",
+          "name" : "lat",
+          "required" : false,
+          "schema" : {
+            "type" : "number",
+            "format" : "double",
+            "maximum" : 90.0,
+            "minimum" : -90.0
+          }
+        }, {
+          "description" : "Centre of the visible map",
+          "in" : "query",
+          "name" : "lon",
+          "required" : false,
+          "schema" : {
+            "type" : "number",
+            "format" : "double",
+            "maximum" : 180.0,
+            "minimum" : -180.0
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PlaceSearchResponse"
+                }
+              }
+            },
+            "description" : "Up to 8 results, best first"
+          },
+          "400" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiProblem"
+                }
+              }
+            },
+            "description" : "Bad parameters"
+          },
+          "503" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiProblem"
+                }
+              }
+            },
+            "description" : "places_unavailable: the search service failed"
+          }
+        },
+        "summary" : "Search places by name or address (autocomplete)",
+        "tags" : [ "discovery-controller" ]
+      }
+    },
+    "/api/routes" : {
+      "post" : {
+        "operationId" : "getRoute",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/RouteRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/RouteResponse"
+                }
+              }
+            },
+            "description" : "The route"
+          },
+          "400" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiProblem"
+                }
+              }
+            },
+            "description" : "Bad request (fewer than 2 or more than 25 points)"
+          },
+          "422" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiProblem"
+                }
+              }
+            },
+            "description" : "route_mode_unsupported or route_not_found"
+          },
+          "503" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiProblem"
+                }
+              }
+            },
+            "description" : "places_unavailable: the routing service failed"
+          }
+        },
+        "summary" : "Route through ordered stops (no reordering)",
+        "tags" : [ "route-controller" ]
+      }
+    },
+    "/api/routes/modes" : {
+      "get" : {
+        "operationId" : "listRouteModes",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/RouteModesResponse"
+                }
+              }
+            },
+            "description" : "Supported modes"
+          }
+        },
+        "summary" : "Travel modes the route provider supports",
+        "tags" : [ "route-controller" ]
+      }
     }
   },
   "components" : {
@@ -504,6 +751,144 @@
           }
         },
         "required" : [ "displayName", "id", "joinedAt" ]
+      },
+      "PlaceSearchResponse" : {
+        "type" : "object",
+        "properties" : {
+          "results" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/ProviderPlaceResponse"
+            }
+          }
+        },
+        "required" : [ "results" ]
+      },
+      "PoiListResponse" : {
+        "type" : "object",
+        "properties" : {
+          "pois" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/ProviderPlaceResponse"
+            }
+          },
+          "truncated" : {
+            "type" : "boolean",
+            "description" : "More places exist here than were returned; zoom in to see them."
+          }
+        },
+        "required" : [ "pois", "truncated" ]
+      },
+      "ProviderPlaceResponse" : {
+        "type" : "object",
+        "description" : "A place as the map provider describes it. Not stored until someone interacts with it; send it to upsertPlace to get our place id.",
+        "properties" : {
+          "address" : {
+            "type" : "string",
+            "description" : "One line, e.g. \"Avenida Paulista, 1499, São Paulo\". Absent if unknown."
+          },
+          "category" : {
+            "type" : "string",
+            "enum" : [ "RESTAURANT", "BAR", "CLUB", "CAFE", "PARK", "THEATER", "CINEMA", "MUSEUM", "OTHER" ]
+          },
+          "lat" : {
+            "type" : "number",
+            "format" : "double"
+          },
+          "lon" : {
+            "type" : "number",
+            "format" : "double"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "provider" : {
+            "type" : "string",
+            "example" : "osm"
+          },
+          "providerId" : {
+            "type" : "string",
+            "example" : "N2576273169"
+          }
+        },
+        "required" : [ "category", "lat", "lon", "name", "provider", "providerId" ]
+      },
+      "RouteModesResponse" : {
+        "type" : "object",
+        "properties" : {
+          "modes" : {
+            "type" : "array",
+            "description" : "Modes getRoute accepts. TRANSIT only if the provider supports it.",
+            "items" : {
+              "type" : "string",
+              "enum" : [ "WALK", "DRIVE", "TRANSIT" ]
+            }
+          }
+        },
+        "required" : [ "modes" ]
+      },
+      "RoutePoint" : {
+        "type" : "object",
+        "properties" : {
+          "lat" : {
+            "type" : "number",
+            "format" : "double",
+            "maximum" : 90,
+            "minimum" : -90
+          },
+          "lon" : {
+            "type" : "number",
+            "format" : "double",
+            "maximum" : 180,
+            "minimum" : -180
+          }
+        },
+        "required" : [ "lat", "lon" ]
+      },
+      "RouteRequest" : {
+        "type" : "object",
+        "properties" : {
+          "mode" : {
+            "type" : "string",
+            "enum" : [ "WALK", "DRIVE", "TRANSIT" ]
+          },
+          "points" : {
+            "type" : "array",
+            "description" : "2 to 25 stops, in visiting order",
+            "items" : {
+              "$ref" : "#/components/schemas/RoutePoint"
+            },
+            "maxItems" : 25,
+            "minItems" : 2
+          }
+        },
+        "required" : [ "mode", "points" ]
+      },
+      "RouteResponse" : {
+        "type" : "object",
+        "properties" : {
+          "distanceMeters" : {
+            "type" : "number",
+            "format" : "double"
+          },
+          "durationSeconds" : {
+            "type" : "number",
+            "format" : "double"
+          },
+          "mode" : {
+            "type" : "string",
+            "enum" : [ "WALK", "DRIVE", "TRANSIT" ]
+          },
+          "path" : {
+            "type" : "array",
+            "description" : "The line to draw, in order",
+            "items" : {
+              "$ref" : "#/components/schemas/RoutePoint"
+            }
+          }
+        },
+        "required" : [ "distanceMeters", "durationSeconds", "mode", "path" ]
       },
       "UpdateMeRequest" : {
         "type" : "object",

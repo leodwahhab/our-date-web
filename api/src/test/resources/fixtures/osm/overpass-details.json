@@ -1,0 +1,18 @@
+{
+  "version": 0.6,
+  "elements": [
+    {
+      "type": "way",
+      "id": 125450993,
+      "center": { "lat": -23.5877126, "lon": -46.6585214 },
+      "tags": {
+        "leisure": "park",
+        "name": "Parque Ibirapuera",
+        "addr:street": "Avenida Pedro Álvares Cabral",
+        "addr:city": "São Paulo",
+        "website": "https://parqueibirapuera.org",
+        "opening_hours": "Mo-Su 05:00-24:00"
+      }
+    }
+  ]
+}
