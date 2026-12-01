@@ -1,5 +1,6 @@
 import type { MapMarker, PlaceCategory, PlacePartner, ProviderPlace } from "@/lib/places";
 import { providerKey } from "@/lib/places";
+import { markerBadge, markerKind, markerRank, type MarkerInputs } from "./precedence";
 
 /** Who set a favorite / want-to-go: drawn as a small badge on the marker. */
 export type MarkerBadge = "partner" | "both" | null;
@@ -12,6 +13,20 @@ export type MarkerKind =
   | "wantToGo"
   | "soloVisited"
   | "plain";
+
+/** A place as any marker source knows it. `id` is our place id, when it exists. */
+export type MarkerPlace = ProviderPlace & { id?: string };
+
+/**
+ * A marker input from a feature other than places (visits, dates). Each one marks a place as
+ * planned and/or visited; several inputs for the same place are combined.
+ */
+export type PlaceMarkerInput = {
+  place: MarkerPlace;
+  planned?: boolean;
+  jointVisited?: boolean;
+  soloVisited?: boolean;
+};
 
 /** One point on the map, after merging every source for the same place. */
 export type MapFeature = {
@@ -28,8 +43,22 @@ export type MapFeature = {
   address?: string;
   kind: MarkerKind;
   badge: MarkerBadge;
-  /** Partner initials for the badge ("B"). */
+  /** Partner initials for the badge ("BS"). */
   badgeText?: string;
+  /** Lower draws on top (see `markerRank`). */
+  rank: number;
+};
+
+export type MapFeatureSources = {
+  /** My and my partner's flagged places (`useMarkers`). */
+  marked: MapMarker[];
+  partner?: PlacePartner | null;
+  /** POIs of the active category chip. */
+  pois: ProviderPlace[];
+  /** Visited and planned places from the visits and dates features. */
+  extras?: PlaceMarkerInput[];
+  /** Marker kinds switched on in the layer toggles (default: all). */
+  visible?: ReadonlySet<MarkerKind>;
 };
 
 /** The provider-place view of a feature (to upsert it or show it in the sheet). */
@@ -45,12 +74,6 @@ export function featureToProviderPlace(f: MapFeature): ProviderPlace {
   };
 }
 
-export function badgeFor(marker: Pick<MapMarker, "mine" | "partner">): MarkerBadge {
-  const partner = marker.partner.favorite || marker.partner.wantToGo;
-  if (!partner) return null;
-  return marker.mine.favorite || marker.mine.wantToGo ? "both" : "partner";
-}
-
 export function partnerInitials(partner: PlacePartner | null | undefined): string | undefined {
   const words = partner?.displayName.trim().split(/\s+/).filter(Boolean) ?? [];
   if (words.length === 0) return undefined;
@@ -59,43 +82,66 @@ export function partnerInitials(partner: PlacePartner | null | undefined): strin
   return (first + last).toLocaleUpperCase();
 }
 
-export { providerKey };
+/**
+ * Merges every source into one feature per place (by provider ref) and picks its marker with
+ * the precedence rules. Places whose every applicable kind is toggled off are left out.
+ */
+export function buildMapFeatures({
+  marked,
+  partner,
+  pois,
+  extras = [],
+  visible,
+}: MapFeatureSources): MapFeature[] {
+  const places = new Map<string, { place: MarkerPlace; inputs: MarkerInputs }>();
+  const entry = (place: MarkerPlace) => {
+    const key = providerKey(place);
+    let found = places.get(key);
+    if (!found) {
+      found = { place, inputs: {} };
+      places.set(key, found);
+    } else if (!found.place.id && place.id) {
+      found.place = place;
+    }
+    return found;
+  };
 
-export type MapFeatureSources = {
-  /** My and my partner's flagged places (`useMarkers`). */
-  marked: MapMarker[];
-  partner?: PlacePartner | null;
-  /** POIs of the active category chip. */
-  pois: ProviderPlace[];
-};
-
-/** Merges every source into one feature per place. Flagged places win over plain POIs. */
-export function buildMapFeatures({ marked, partner, pois }: MapFeatureSources): MapFeature[] {
-  const byKey = new Map<string, MapFeature>();
-  const initials = partnerInitials(partner);
   for (const m of marked) {
-    const key = providerKey(m.place);
-    const favorite = m.mine.favorite || m.partner.favorite;
-    const badge = badgeFor(m);
-    byKey.set(key, {
+    const e = entry(m.place);
+    e.inputs.mine = m.mine;
+    e.inputs.partner = m.partner;
+  }
+  for (const x of extras) {
+    const e = entry(x.place);
+    e.inputs.planned ||= !!x.planned;
+    e.inputs.jointVisited ||= !!x.jointVisited;
+    e.inputs.soloVisited ||= !!x.soloVisited;
+  }
+  for (const p of pois) entry(p);
+
+  const initials = partnerInitials(partner);
+  const features: MapFeature[] = [];
+  for (const [key, { place, inputs }] of places) {
+    const kind = markerKind(inputs, visible);
+    if (!kind) continue;
+    const badge = markerBadge(kind, inputs);
+    features.push({
       key,
-      placeId: m.place.id,
-      provider: m.place.provider,
-      providerId: m.place.providerId,
-      name: m.place.name,
-      lat: m.place.lat,
-      lon: m.place.lon,
-      category: m.place.category,
-      address: m.place.address,
-      kind: favorite ? "favorite" : "wantToGo",
+      placeId: place.id,
+      provider: place.provider,
+      providerId: place.providerId,
+      name: place.name,
+      lat: place.lat,
+      lon: place.lon,
+      category: place.category,
+      address: place.address,
+      kind,
       badge,
       badgeText: badge ? initials : undefined,
+      rank: markerRank(kind),
     });
   }
-  for (const p of pois) {
-    const key = providerKey(p);
-    if (byKey.has(key)) continue;
-    byKey.set(key, { key, ...p, kind: "plain", badge: null });
-  }
-  return [...byKey.values()];
+  return features;
 }
+
+export { providerKey };

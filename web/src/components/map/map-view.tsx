@@ -96,10 +96,12 @@ export default function MapView({
     };
 
     map.on("load", () => {
-      installMarkerLayers(map);
-      loaded.current = true;
-      sync(map, latest.current);
       emitViewport();
+      void installMarkerLayers(map).then(() => {
+        if (mapRef.current !== map) return; // unmounted meanwhile
+        loaded.current = true;
+        sync(map, latest.current);
+      });
     });
     map.on("moveend", emitViewport);
     map.on("click", (event) => {
@@ -120,7 +122,7 @@ export default function MapView({
       const feature = latest.current.features.find((f) => f.key === key);
       if (feature) latest.current.onSelect?.(feature);
     });
-    for (const layer of ["marker-clusters", "marker-points"]) {
+    for (const layer of ["marker-clusters", "marker-points", "marker-badges"]) {
       map.on("mouseenter", layer, () => (map.getCanvas().style.cursor = "pointer"));
       map.on("mouseleave", layer, () => (map.getCanvas().style.cursor = ""));
     }

@@ -6,8 +6,17 @@ import { BottomSheet, type SnapPoint } from "@/components/map/bottom-sheet";
 import { CategoryChips } from "@/components/map/category-chips";
 import type { MapViewHandle, Viewport } from "@/components/map/map-view";
 import { PlaceSheetContent, type PlaceSelection } from "@/components/map/place-sheet";
+import { MapLegend } from "@/components/map/map-legend";
 import { SearchPill } from "@/components/map/search-pill";
-import { buildMapFeatures, featureToProviderPlace, type MapFeature } from "@/lib/map/features";
+import {
+  buildMapFeatures,
+  featureToProviderPlace,
+  partnerInitials,
+  type MapFeature,
+  type MarkerKind,
+  type PlaceMarkerInput,
+} from "@/lib/map/features";
+import { MARKER_PRECEDENCE } from "@/lib/map/precedence";
 import { DEFAULT_CENTER, isAreaTooLarge, type LatLon } from "@/lib/map/geo";
 import {
   CATEGORIES,
@@ -25,6 +34,13 @@ const MapView = dynamic(() => import("@/components/map/map-view"), {
   ssr: false,
   loading: () => <div className="absolute inset-0 animate-pulse bg-surface" aria-hidden="true" />,
 });
+
+/**
+ * Visited and planned places for the marker layer. TODO(plan-visits, plan-dates): build this from
+ * the visits and dates queries (`{ place, jointVisited | soloVisited | planned }` per place) and
+ * pass it to `buildMapFeatures`; the precedence rules then pick each marker.
+ */
+const NO_EXTRAS: PlaceMarkerInput[] = [];
 
 /**
  * Where the map opens: the browser's location if the person allows it (used only to centre the
@@ -55,6 +71,7 @@ export function MapHome() {
   const [category, setCategory] = useState<PlaceCategory | null>(null);
   const [selection, setSelection] = useState<PlaceSelection | null>(null);
   const [snap, setSnap] = useState<SnapPoint>("half");
+  const [visible, setVisible] = useState<ReadonlySet<MarkerKind>>(() => new Set(MARKER_PRECEDENCE));
 
   useBrowserLocation((point) => {
     if (map.current) map.current.jumpTo(point);
@@ -72,10 +89,12 @@ export function MapHome() {
         marked: markers.data?.places ?? [],
         partner: markers.data?.partner,
         pois: poiList,
+        extras: NO_EXTRAS,
+        visible,
       }),
     // poiList is derived from pois.data.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [markers.data, pois.data],
+    [markers.data, pois.data, visible],
   );
 
   function open(place: ProviderPlace, placeId?: string) {
@@ -126,6 +145,20 @@ export function MapHome() {
           }}
         />
         <CategoryChips active={category} onChange={setCategory} />
+        <div className="flex justify-end">
+          <MapLegend
+            visible={visible}
+            partnerInitials={partnerInitials(markers.data?.partner)}
+            onToggle={(kind, on) =>
+              setVisible((current) => {
+                const next = new Set(current);
+                if (on) next.add(kind);
+                else next.delete(kind);
+                return next;
+              })
+            }
+          />
+        </div>
         {poiStatus && (
           <p
             role="status"
