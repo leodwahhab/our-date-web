@@ -35,4 +35,13 @@ jobs:
           cache: maven
 
       # Docker is available on ubuntu runners, so Testcontainers tests run here.
+      # Also regenerates openapi.json (OpenApiSpecTest).
       - run: ./mvnw -B verify
+
+      - name: Check openapi.json is up to date
+        run: |
+          if [ -n "$(git status --porcelain -- openapi.json)" ]; then
+            git diff -- openapi.json
+            echo "::error::api/openapi.json is stale. Run './mvnw verify' in api/, then 'npm run gen:api' in web/, and commit both."
+            exit 1
+          fi

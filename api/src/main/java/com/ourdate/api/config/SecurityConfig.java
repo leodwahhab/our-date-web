@@ -23,6 +23,7 @@ public class SecurityConfig {
 			"/swagger-ui.html",
 			"/swagger-ui/**",
 			"/error",
+			"/api/ping",
 	};
 
 	@Bean

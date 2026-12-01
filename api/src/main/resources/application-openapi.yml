@@ -1,0 +1,24 @@
+# Boots the app without a database, to generate api/openapi.json (see OpenApiSpecTest).
+# The DataSource is lazy and never connected; Hibernate skips JDBC metadata; Flyway is off.
+spring:
+  datasource:
+    url: jdbc:postgresql://localhost:1/openapi-no-db
+  jpa:
+    database-platform: org.hibernate.dialect.PostgreSQLDialect
+    hibernate:
+      ddl-auto: none
+    properties:
+      hibernate:
+        boot:
+          allow_jdbc_metadata_access: false
+  flyway:
+    enabled: false
+
+management:
+  health:
+    db:
+      enabled: false
+
+springdoc:
+  writer-with-order-by-keys: true
+  writer-with-default-pretty-printer: true
