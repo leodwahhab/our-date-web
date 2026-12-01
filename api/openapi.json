@@ -12,6 +12,217 @@
     "bearerAuth" : [ ]
   } ],
   "paths" : {
+    "/api/couple" : {
+      "get" : {
+        "operationId" : "getMyCouple",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/CoupleResponse"
+                }
+              }
+            },
+            "description" : "The caller's couple"
+          },
+          "404" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiProblem"
+                }
+              }
+            },
+            "description" : "not_in_couple: the caller is solo"
+          }
+        },
+        "summary" : "Get my couple, partner and invite",
+        "tags" : [ "couple-controller" ]
+      },
+      "post" : {
+        "operationId" : "createCouple",
+        "responses" : {
+          "201" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/CoupleResponse"
+                }
+              }
+            },
+            "description" : "Created"
+          },
+          "409" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiProblem"
+                }
+              }
+            },
+            "description" : "already_in_couple"
+          }
+        },
+        "summary" : "Create our couple, with a first 7-day invite",
+        "tags" : [ "couple-controller" ]
+      }
+    },
+    "/api/couple/invite" : {
+      "post" : {
+        "operationId" : "regenerateInvite",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/CoupleResponse"
+                }
+              }
+            },
+            "description" : "The couple with its new invite"
+          },
+          "404" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiProblem"
+                }
+              }
+            },
+            "description" : "not_in_couple"
+          },
+          "409" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiProblem"
+                }
+              }
+            },
+            "description" : "couple_full"
+          }
+        },
+        "summary" : "Replace the invite with a new 7-day code (the old code stops working)",
+        "tags" : [ "couple-controller" ]
+      }
+    },
+    "/api/couple/join" : {
+      "post" : {
+        "operationId" : "joinCouple",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/JoinCoupleRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/CoupleResponse"
+                }
+              }
+            },
+            "description" : "Joined"
+          },
+          "404" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiProblem"
+                }
+              }
+            },
+            "description" : "invite_not_found"
+          },
+          "409" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiProblem"
+                }
+              }
+            },
+            "description" : "already_in_couple, already_in_this_couple or couple_full"
+          },
+          "410" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiProblem"
+                }
+              }
+            },
+            "description" : "invite_expired"
+          }
+        },
+        "summary" : "Join a couple with an invite code (no approval step)",
+        "tags" : [ "couple-controller" ]
+      }
+    },
+    "/api/invites/{code}" : {
+      "get" : {
+        "operationId" : "previewInvite",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "code",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/InvitePreviewResponse"
+                }
+              }
+            },
+            "description" : "The caller can join"
+          },
+          "404" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiProblem"
+                }
+              }
+            },
+            "description" : "invite_not_found"
+          },
+          "409" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiProblem"
+                }
+              }
+            },
+            "description" : "already_in_couple, already_in_this_couple or couple_full"
+          },
+          "410" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiProblem"
+                }
+              }
+            },
+            "description" : "invite_expired"
+          }
+        },
+        "summary" : "Who sent this invite, if the caller can accept it",
+        "tags" : [ "couple-controller" ]
+      }
+    },
     "/api/me" : {
       "delete" : {
         "description" : "Leaves the couple first, then erases the user's data and their sign-in account. Safe to retry.",
@@ -21,6 +232,13 @@
             "description" : "Deleted"
           },
           "502" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiProblem"
+                }
+              }
+            },
             "description" : "Data erased, but the sign-in account could not be deleted. Retry."
           }
         },
@@ -75,6 +293,110 @@
   },
   "components" : {
     "schemas" : {
+      "ApiProblem" : {
+        "type" : "object",
+        "description" : "RFC 9457 problem detail. `code` is a stable, machine-readable error code.",
+        "properties" : {
+          "code" : {
+            "type" : "string"
+          },
+          "detail" : {
+            "type" : "string"
+          },
+          "instance" : {
+            "type" : "string"
+          },
+          "status" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "title" : {
+            "type" : "string"
+          },
+          "type" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "status" ]
+      },
+      "CoupleResponse" : {
+        "type" : "object",
+        "properties" : {
+          "createdAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "invite" : {
+            "$ref" : "#/components/schemas/InviteResponse",
+            "description" : "The current invite, possibly expired. Absent once the couple has two people."
+          },
+          "partner" : {
+            "$ref" : "#/components/schemas/PartnerResponse",
+            "description" : "The other member. Absent until someone joins."
+          }
+        },
+        "required" : [ "createdAt", "id" ]
+      },
+      "InvitePreviewResponse" : {
+        "type" : "object",
+        "properties" : {
+          "code" : {
+            "type" : "string"
+          },
+          "expiresAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "inviter" : {
+            "$ref" : "#/components/schemas/InviterResponse"
+          }
+        },
+        "required" : [ "code", "expiresAt", "inviter" ]
+      },
+      "InviteResponse" : {
+        "type" : "object",
+        "properties" : {
+          "code" : {
+            "type" : "string",
+            "description" : "8 characters, e.g. K7M2QX9P. The web link is /join/{code}."
+          },
+          "expired" : {
+            "type" : "boolean"
+          },
+          "expiresAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          }
+        },
+        "required" : [ "code", "expired", "expiresAt" ]
+      },
+      "InviterResponse" : {
+        "type" : "object",
+        "properties" : {
+          "avatarUrl" : {
+            "type" : "string"
+          },
+          "displayName" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "displayName" ]
+      },
+      "JoinCoupleRequest" : {
+        "type" : "object",
+        "properties" : {
+          "code" : {
+            "type" : "string",
+            "maxLength" : 32,
+            "minLength" : 0
+          }
+        },
+        "required" : [ "code" ]
+      },
       "MeResponse" : {
         "type" : "object",
         "properties" : {
@@ -99,6 +421,27 @@
           }
         },
         "required" : [ "createdAt", "displayName", "id" ]
+      },
+      "PartnerResponse" : {
+        "type" : "object",
+        "properties" : {
+          "avatarUrl" : {
+            "type" : "string",
+            "description" : "Profile photo. Absent: show initials."
+          },
+          "displayName" : {
+            "type" : "string"
+          },
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "joinedAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          }
+        },
+        "required" : [ "displayName", "id", "joinedAt" ]
       },
       "UpdateMeRequest" : {
         "type" : "object",

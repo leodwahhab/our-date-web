@@ -23,3 +23,17 @@ export async function expectOk(request: Promise<FetchResult<unknown>>): Promise<
   const { error, response } = await request;
   if (!response.ok) throw new ApiError(response.status, error);
 }
+
+/**
+ * The stable error code of an API problem response (`{ "code": "already_in_couple", ... }`),
+ * if any. Map codes to microcopy in the feature's module; never show `detail` verbatim.
+ */
+export function problemCode(error: unknown): string | undefined {
+  if (!(error instanceof ApiError)) return undefined;
+  const body = error.body;
+  if (typeof body === "object" && body !== null && "code" in body) {
+    const code = (body as { code: unknown }).code;
+    if (typeof code === "string") return code;
+  }
+  return undefined;
+}
