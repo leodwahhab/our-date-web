@@ -1,8 +1,11 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { Avatar } from "@/components/avatar";
+import { Button, buttonVariants } from "@/components/ui/button";
+import { Card, CardDescription, CardTitle } from "@/components/ui/card";
+import { ErrorState, LoadingState } from "@/components/ui/states";
 import {
   coupleErrorMessage,
   useCreateCouple,
@@ -14,66 +17,59 @@ import { LeaveCouple } from "./leave-couple";
 
 const dateFormat = new Intl.DateTimeFormat(undefined, { dateStyle: "long" });
 
-/** The Us tab: partner, invite, and (when solo) how to start a couple. */
-export function UsView() {
+type UsViewProps = {
+  /** Our shared places list, shown above the leave flow. */
+  places?: ReactNode;
+};
+
+/** The Us tab: partner, invite, our places and (when solo) how to start a couple. */
+export function UsView({ places }: UsViewProps) {
   const { data: couple, isPending, isError, refetch } = useMyCouple();
   const [justLeft, setJustLeft] = useState(false);
 
   if (isPending) {
-    return <div aria-label="Loading our couple" className="h-48 animate-pulse rounded-2xl bg-surface" />;
+    return <LoadingState label="Loading our couple" height="h-48" />;
   }
   if (isError) {
     return (
-      <div role="alert" className="rounded-2xl bg-surface p-6">
-        <p>We couldn&apos;t load your couple.</p>
-        <button
-          type="button"
-          onClick={() => refetch()}
-          className="mt-3 font-semibold text-highlight underline-offset-4 hover:underline"
-        >
-          Try again
-        </button>
-      </div>
+      <ErrorState
+        title="We couldn't load your couple."
+        description="Check your connection, then try again."
+        onRetry={() => refetch()}
+      />
     );
   }
   if (!couple) {
     return (
       <>
         {justLeft && (
-          <p role="status" className="rounded-2xl bg-surface p-4 text-sm">
+          <p role="status" className="rounded-card bg-surface p-4 text-sm shadow-soft">
             You left the couple. Everything that&apos;s yours is still here.
           </p>
         )}
         <Solo />
+        {places}
       </>
     );
   }
-  return <Together couple={couple} onLeft={() => setJustLeft(true)} />;
+  return <Together couple={couple} places={places} onLeft={() => setJustLeft(true)} />;
 }
 
 function Solo() {
   const create = useCreateCouple();
 
   return (
-    <section className="rounded-2xl bg-surface p-6">
-      <h2 className="text-lg font-bold">It&apos;s just you for now</h2>
-      <p className="mt-2 text-sm text-muted">
+    <Card>
+      <CardTitle>It&apos;s just you for now</CardTitle>
+      <CardDescription>
         Start a couple and invite your partner. You&apos;ll see each other&apos;s favorites and
         want-to-go places and plan dates together. Your solo visits stay yours.
-      </p>
+      </CardDescription>
       <div className="mt-4 flex flex-wrap items-center gap-3">
-        <button
-          type="button"
-          onClick={() => create.mutate()}
-          disabled={create.isPending}
-          className="h-11 rounded-full bg-brand px-5 font-extrabold text-background disabled:opacity-50"
-        >
+        <Button onClick={() => create.mutate()} disabled={create.isPending}>
           {create.isPending ? "Creating…" : "Create our couple"}
-        </button>
-        <Link
-          href="/join"
-          className="h-11 content-center rounded-full bg-raised px-5 font-bold"
-        >
+        </Button>
+        <Link href="/join" className={buttonVariants({ variant: "secondary" })}>
           I have an invite code
         </Link>
       </div>
@@ -82,20 +78,17 @@ function Solo() {
           {coupleErrorMessage(create.error)}
         </p>
       )}
-    </section>
+    </Card>
   );
 }
 
-function Together({ couple, onLeft }: { couple: Couple; onLeft: () => void }) {
+function Together({ couple, places, onLeft }: { couple: Couple; places?: ReactNode; onLeft: () => void }) {
   const partner = couple.partner;
 
   return (
     <>
       {partner ? (
-        <section
-          aria-labelledby="partner-heading"
-          className="flex items-center gap-4 rounded-2xl bg-surface p-6"
-        >
+        <Card aria-labelledby="partner-heading" className="flex items-center gap-4">
           <Avatar name={partner.displayName} avatarUrl={partner.avatarUrl} size={64} />
           <div className="min-w-0">
             <p className="text-sm text-muted">Your partner</p>
@@ -106,16 +99,17 @@ function Together({ couple, onLeft }: { couple: Couple; onLeft: () => void }) {
               Together on OurDate since {dateFormat.format(new Date(partner.joinedAt))}
             </p>
           </div>
-        </section>
+        </Card>
       ) : (
-        <section className="rounded-2xl bg-surface p-6">
-          <h2 className="text-lg font-bold">Waiting for your partner</h2>
-          <p className="mt-2 text-sm text-muted">
+        <Card>
+          <CardTitle>Waiting for your partner</CardTitle>
+          <CardDescription>
             Our couple is ready. Once your partner joins, you&apos;ll see each other here.
-          </p>
-        </section>
+          </CardDescription>
+        </Card>
       )}
       {couple.invite && <InviteCard invite={couple.invite} />}
+      {places}
       <LeaveCouple partnerName={partner?.displayName} onLeft={onLeft} />
     </>
   );

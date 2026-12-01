@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="OurDate">
+  <defs>
+    <mask id="route-gap" maskUnits="userSpaceOnUse" x="0" y="0" width="64" height="64">
+      <rect width="64" height="64" fill="#fff"/>
+      <path d="M43 18.5 L21.5 42.5" fill="none" stroke="#000" stroke-width="7" stroke-linecap="round"/>
+    </mask>
+  </defs>
+  <path mask="url(#route-gap)" fill="#ef4444" fill-rule="evenodd" d="M32 58C26 51 15 38 11 30C6 20 10 9 20 8C25.5 7.5 29.5 10.5 32 14C34.5 10.5 38.5 7.5 44 8C54 9 58 20 53 30C49 38 38 51 32 58ZM32 39C28 35 20 28 18 23C16 18 18.5 14.5 22.5 14.5C26 14.5 29 17 32 21.5C35 17 38 14.5 41.5 14.5C45.5 14.5 48 18 46 23C44 28 36 35 32 39Z"/>
+  <path d="M43 18.5 L21.5 42.5C15 48 12.5 54.5 19 58C26 61.5 41 61.5 47.5 57.5C51.5 55 50.5 51 45.5 49.5" fill="none" stroke="#f4f1ec" stroke-width="2.6" stroke-linecap="round" stroke-dasharray="3.2 3.6"/>
+  <path fill="#fbbf24" d="M27 21.5Q27.6 24.9 31 25.5Q27.6 26.1 27 29.5Q26.4 26.1 23 25.5Q26.4 24.9 27 21.5Z"/>
+</svg>

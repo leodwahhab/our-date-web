@@ -77,7 +77,7 @@ export function PlaceSheetContent({ selection, onPlaceId }: PlaceSheetContentPro
       </div>
 
       {partner && (partner.favorite || partner.wantToGo) && (
-        <p className="flex items-center gap-2 rounded-2xl bg-raised px-3 py-2 text-sm font-semibold">
+        <p className="flex items-center gap-2 rounded-card bg-raised px-3 py-2 text-sm font-semibold">
           <Avatar name={partner.partner.displayName} avatarUrl={partner.partner.avatarUrl} size={24} />
           <span>
             {partner.partner.displayName}{" "}

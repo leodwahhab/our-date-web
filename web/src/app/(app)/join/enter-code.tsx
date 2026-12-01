@@ -2,6 +2,8 @@
 
 import { useRouter } from "next/navigation";
 import { useId, useState, type FormEvent } from "react";
+import { Button } from "@/components/ui/button";
+import { Input, Label } from "@/components/ui/input";
 import { normalizeInviteCode } from "@/lib/couple";
 
 /** "I have an invite code": type the code, then continue on the join landing. */
@@ -17,11 +19,11 @@ export function EnterCode() {
   }
 
   return (
-    <form onSubmit={onSubmit} className="flex flex-col gap-3 rounded-2xl bg-surface p-6">
-      <label htmlFor={inputId} className="font-semibold">
+    <form onSubmit={onSubmit} className="flex flex-col gap-3 rounded-card bg-surface p-6 shadow-soft">
+      <Label htmlFor={inputId} className="text-base">
         Invite code
-      </label>
-      <input
+      </Label>
+      <Input
         id={inputId}
         value={code}
         onChange={(event) => setCode(event.target.value)}
@@ -30,15 +32,15 @@ export function EnterCode() {
         autoCapitalize="characters"
         spellCheck={false}
         maxLength={32}
-        className="h-12 rounded-2xl bg-raised px-4 font-mono text-xl tracking-widest uppercase"
+        aria-describedby={`${inputId}-hint`}
+        className="h-12 font-mono text-xl tracking-widest uppercase"
       />
-      <button
-        type="submit"
-        disabled={!normalized}
-        className="h-11 rounded-full bg-brand px-5 font-extrabold text-background disabled:opacity-50"
-      >
+      <p id={`${inputId}-hint`} className="text-sm text-muted">
+        8 letters and numbers. Dashes and spaces are fine.
+      </p>
+      <Button type="submit" disabled={!normalized}>
         Continue
-      </button>
+      </Button>
     </form>
   );
 }

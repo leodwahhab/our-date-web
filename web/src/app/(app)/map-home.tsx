@@ -120,6 +120,8 @@ export function MapHome() {
           : pois.isSuccess && poiList.length === 0
             ? `No ${categoryLabel} in this area yet.`
             : null;
+  const status =
+    poiStatus ?? (markers.isError ? "We couldn't load our places. We'll try again in a moment." : null);
 
   return (
     <main className="relative min-h-[28rem] flex-1 overflow-hidden">
@@ -161,19 +163,19 @@ export function MapHome() {
             }
           />
         </div>
-        {poiStatus && (
+        {status && (
           <p
             role="status"
-            className="pointer-events-auto self-start rounded-full bg-surface/95 px-3 py-1.5 text-sm font-semibold text-muted shadow-md shadow-black/30"
+            className="pointer-events-auto self-start rounded-full bg-surface/95 px-3 py-1.5 text-sm font-semibold text-muted shadow-soft"
           >
-            {poiStatus}
+            {status}
           </p>
         )}
       </div>
 
       {!selection && (
         <div className="pointer-events-none absolute inset-x-4 top-40 z-10 flex justify-center">
-          <div className="pointer-events-auto w-full max-w-md shadow-xl shadow-black/50">
+          <div className="pointer-events-auto w-full max-w-md">
             <Welcome />
           </div>
         </div>

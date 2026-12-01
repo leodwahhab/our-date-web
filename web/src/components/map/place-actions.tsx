@@ -52,8 +52,8 @@ export function ActionButton({
       disabled={disabled}
       title={hint}
       onClick={onClick}
-      className={`flex min-h-[4.5rem] flex-col items-center justify-center gap-1 rounded-2xl px-2 py-2 text-xs font-bold transition-colors duration-150 disabled:cursor-not-allowed disabled:opacity-45 ${
-        highlighted ? "bg-highlight text-background" : "bg-raised text-foreground enabled:hover:bg-[#383b42]"
+      className={`flex min-h-[4.5rem] flex-col items-center justify-center gap-1 rounded-card px-2 py-2 text-xs font-bold transition-colors duration-150 disabled:cursor-not-allowed disabled:opacity-45 ${
+        highlighted ? "bg-highlight text-background" : "bg-raised text-foreground enabled:hover:bg-raised-hover"
       }`}
     >
       <Icon name={icon} size={22} filled={pressed} />

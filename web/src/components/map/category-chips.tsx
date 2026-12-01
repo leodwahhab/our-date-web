@@ -25,8 +25,8 @@ export function CategoryChips({ active, onChange }: CategoryChipsProps) {
             type="button"
             aria-pressed={pressed}
             onClick={() => onChange(pressed ? null : value)}
-            className={`flex h-9 shrink-0 items-center gap-1.5 rounded-full px-3.5 text-sm font-bold shadow-md shadow-black/30 transition-colors duration-150 ${
-              pressed ? "bg-highlight text-background" : "bg-surface text-foreground hover:bg-raised"
+            className={`flex h-9 shrink-0 items-center gap-1.5 rounded-full px-3.5 text-sm font-bold shadow-soft transition-colors duration-150 ${
+              pressed ? "bg-highlight text-highlight-foreground" : "bg-surface text-foreground hover:bg-raised"
             }`}
           >
             <Icon name={categoryIcon(value)} size={16} />
