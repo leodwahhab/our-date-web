@@ -8,6 +8,8 @@ import {
   type Visit,
   type VisitFields,
 } from "@/lib/visits";
+import { Button } from "@/components/ui/button";
+import { Switch } from "@/components/ui/switch";
 import { RatingInput } from "./rating-input";
 
 const MONTHS = [
@@ -121,14 +123,14 @@ export function VisitForm({ id, visit, partnerName, submitting, error, onSubmit,
     });
   }
 
-  const input = "h-11 rounded-2xl bg-raised px-3 font-semibold text-foreground";
+  const input = "h-11 rounded-card bg-raised px-3 font-semibold text-foreground";
 
   return (
     <form
       id={ids.form}
       onSubmit={submit}
       aria-label={visit ? "Edit visit" : "Log a visit"}
-      className="flex flex-col gap-5 rounded-2xl bg-surface p-4 shadow-lg shadow-black/30"
+      className="flex flex-col gap-5 rounded-card bg-surface p-4 shadow-float"
     >
       <h3 className="text-lg font-extrabold">{visit ? "Edit our visit" : "Log a visit"}</h3>
 
@@ -218,29 +220,9 @@ export function VisitForm({ id, visit, partnerName, submitting, error, onSubmit,
       </fieldset>
 
       {canWithPartner && (
-        <label className="flex cursor-pointer items-center justify-between gap-3">
-          <span className="font-semibold">With {partnerName}</span>
-          <input
-            type="checkbox"
-            role="switch"
-            checked={withPartner}
-            disabled={submitting}
-            onChange={(e) => setWithPartner(e.target.checked)}
-            className="peer sr-only"
-          />
-          <span
-            aria-hidden="true"
-            className={`relative h-7 w-12 shrink-0 rounded-full transition-colors duration-150 peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-highlight ${
-              withPartner ? "bg-brand" : "bg-raised"
-            }`}
-          >
-            <span
-              className={`absolute top-1 h-5 w-5 rounded-full bg-foreground transition-transform duration-150 ${
-                withPartner ? "translate-x-6" : "translate-x-1"
-              }`}
-            />
-          </span>
-        </label>
+        <Switch checked={withPartner} disabled={submitting} onCheckedChange={setWithPartner}>
+          With {partnerName}
+        </Switch>
       )}
 
       <RatingInput value={rating} onChange={setRating} disabled={submitting} />
@@ -258,7 +240,7 @@ export function VisitForm({ id, visit, partnerName, submitting, error, onSubmit,
           aria-describedby={ids.hint}
           onChange={(e) => setNote(e.target.value)}
           placeholder="What made it special?"
-          className="resize-y rounded-2xl bg-raised px-3 py-2 text-foreground"
+          className="resize-y rounded-card bg-raised px-3 py-2 text-foreground placeholder:text-muted"
         />
         <p id={ids.hint} className="text-sm text-muted">
           {sharedNote
@@ -276,20 +258,12 @@ export function VisitForm({ id, visit, partnerName, submitting, error, onSubmit,
       )}
 
       <div className="flex gap-2">
-        <button
-          type="submit"
-          disabled={submitting}
-          className="h-11 flex-1 rounded-full bg-brand px-5 font-extrabold text-background disabled:opacity-50"
-        >
+        <Button type="submit" disabled={submitting} className="flex-1">
           {submitting ? "Saving…" : visit ? "Save changes" : "Save visit"}
-        </button>
-        <button
-          type="button"
-          onClick={onCancel}
-          className="h-11 rounded-full bg-raised px-5 font-bold text-foreground"
-        >
+        </Button>
+        <Button variant="secondary" onClick={onCancel}>
           Cancel
-        </button>
+        </Button>
       </div>
     </form>
   );

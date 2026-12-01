@@ -12,7 +12,7 @@ import {
 
 const linkButton = "h-11 content-center rounded-full bg-raised px-5 font-bold";
 const primaryButton =
-  "h-11 content-center rounded-full bg-brand px-5 font-extrabold text-background disabled:opacity-50";
+  "h-11 content-center rounded-full bg-brand px-5 font-extrabold text-brand-foreground disabled:opacity-50";
 
 /** Shows who invited the caller and lets them join, or explains why they can't. */
 export function JoinInvite({ code }: { code: string }) {

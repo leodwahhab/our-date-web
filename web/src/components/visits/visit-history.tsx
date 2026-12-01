@@ -41,7 +41,7 @@ export function VisitHistory({ visits, deleting, onEdit, onDelete }: VisitHistor
                 <span className="text-muted"> · {when}</span>
               </p>
               {v.joint ? (
-                <span className="inline-flex items-center gap-1 rounded-full bg-brand px-2 py-0.5 text-xs font-extrabold text-background">
+                <span className="inline-flex items-center gap-1 rounded-full bg-brand px-2 py-0.5 text-xs font-extrabold text-brand-foreground">
                   <Icon name="heart" size={12} filled />
                   Together
                 </span>
@@ -64,7 +64,7 @@ export function VisitHistory({ visits, deleting, onEdit, onDelete }: VisitHistor
                       setConfirming(null);
                       onDelete(v);
                     }}
-                    className="h-9 rounded-full bg-danger px-4 font-bold text-foreground disabled:opacity-50"
+                    className="h-9 rounded-full bg-danger px-4 font-bold text-danger-foreground disabled:opacity-50"
                   >
                     Delete
                   </button>

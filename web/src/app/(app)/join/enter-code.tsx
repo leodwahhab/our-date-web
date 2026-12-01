@@ -35,7 +35,7 @@ export function EnterCode() {
       <button
         type="submit"
         disabled={!normalized}
-        className="h-11 rounded-full bg-brand px-5 font-extrabold text-background disabled:opacity-50"
+        className="h-11 rounded-full bg-brand px-5 font-extrabold text-brand-foreground disabled:opacity-50"
       >
         Continue
       </button>

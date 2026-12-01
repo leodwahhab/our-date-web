@@ -111,7 +111,7 @@ export function LoginForm() {
         <button
           type="submit"
           disabled={busy}
-          className="h-12 rounded-full bg-brand px-6 font-extrabold text-background transition-opacity duration-200 hover:opacity-90 disabled:opacity-60"
+          className="h-12 rounded-full bg-brand px-6 font-extrabold text-brand-foreground transition-opacity duration-200 hover:opacity-90 disabled:opacity-60"
         >
           Email me a sign-in link
         </button>

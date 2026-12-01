@@ -85,7 +85,7 @@ export function LeaveCouple({ partnerName, onLeft }: LeaveCoupleProps) {
               type="button"
               onClick={() => leave.mutate()}
               disabled={leave.isPending}
-              className="h-11 rounded-full bg-danger px-5 font-bold text-white disabled:opacity-50"
+              className="h-11 rounded-full bg-danger px-5 font-bold text-danger-foreground disabled:opacity-50"
             >
               {leave.isPending ? "Leaving…" : "Yes, leave our couple"}
             </button>

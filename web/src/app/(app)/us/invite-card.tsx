@@ -78,7 +78,7 @@ export function InviteCard({ invite }: { invite: Invite }) {
               <button
                 type="button"
                 onClick={share}
-                className="h-11 rounded-full bg-brand px-5 font-extrabold text-background"
+                className="h-11 rounded-full bg-brand px-5 font-extrabold text-brand-foreground"
               >
                 Share invite
               </button>
@@ -89,7 +89,7 @@ export function InviteCard({ invite }: { invite: Invite }) {
               className={
                 canShare
                   ? "h-11 rounded-full bg-raised px-5 font-bold"
-                  : "h-11 rounded-full bg-brand px-5 font-extrabold text-background"
+                  : "h-11 rounded-full bg-brand px-5 font-extrabold text-brand-foreground"
               }
             >
               Copy link

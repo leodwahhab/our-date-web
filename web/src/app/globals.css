@@ -1,18 +1,35 @@
 @import "tailwindcss";
 
-/* Design tokens from docs/plan-ux.md section 3. Dark only for the MVP. */
+/*
+ * Design tokens (docs/plan-ux.md section 3). Dark only for the MVP: every color is a variable so a
+ * light theme can redefine them later. Text and icon pairs are checked for WCAG AA in
+ * src/components/ui/contrast.test.ts, which reads this file.
+ */
 :root {
+  /* Surfaces: lighter means closer to you. No hard borders, elevation is surface + soft shadow. */
   --background: #1c1d21;
   --surface: #26282d;
   --raised: #2f3238;
+  --raised-hover: #383b42;
+
+  /* Text: off-white body, muted grey secondary, pure white only for the highest emphasis. */
   --foreground: #f4f1ec;
   --muted: #a1a1aa;
-  /* Brand red: "us / together". Pair with dark text (white on it is below AA). */
+  --strong: #ffffff;
+
+  /* Brand red: "us / together" (primary actions, joint-visited pins, the logo heart). */
   --brand: #ef4444;
-  /* Warm yellow: favorites, selection, sparkle moments. */
+  /* Text on brand red. White and the background grey are both below AA on #ef4444. */
+  --brand-foreground: #0a0a0c;
+
+  /* Warm yellow: "attention / your pick" (favorites, selection, route line, sparkle, focus). */
   --highlight: #fbbf24;
-  /* Destructive actions: deeper than the brand red, always with a text label. */
+  --highlight-foreground: #1c1d21;
+
+  /* Destructive (leave couple, delete account): deeper than the brand red, always with a label. */
   --danger: #b91c1c;
+  --danger-foreground: #ffffff;
+  /* Error and destructive text on dark surfaces. */
   --danger-text: #fca5a5;
 }
 
@@ -20,13 +37,41 @@
   --color-background: var(--background);
   --color-surface: var(--surface);
   --color-raised: var(--raised);
+  --color-raised-hover: var(--raised-hover);
   --color-foreground: var(--foreground);
   --color-muted: var(--muted);
+  --color-strong: var(--strong);
   --color-brand: var(--brand);
+  --color-brand-foreground: var(--brand-foreground);
   --color-highlight: var(--highlight);
+  --color-highlight-foreground: var(--highlight-foreground);
   --color-danger: var(--danger);
+  --color-danger-foreground: var(--danger-foreground);
   --color-danger-text: var(--danger-text);
   --font-sans: var(--font-nunito);
+}
+
+@theme {
+  /* Shape: cards 16px (rounded-card), sheets 24px (rounded-sheet), pills rounded-full. */
+  --radius-card: 1rem;
+  --radius-sheet: 1.5rem;
+
+  /* Elevation: soft, dark shadows instead of borders. */
+  --shadow-soft: 0 2px 8px rgb(0 0 0 / 0.25);
+  --shadow-float: 0 8px 24px rgb(0 0 0 / 0.4);
+  --shadow-sheet: 0 -8px 32px rgb(0 0 0 / 0.45);
+
+  /* Motion: short ease-out transitions (150 to 250ms). The sheet uses the spring curve. */
+  --ease-out-soft: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-spring: cubic-bezier(0.32, 0.72, 0, 1);
+  --default-transition-duration: 200ms;
+  --default-transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+
+  /* Spacing stays on Tailwind's 4px base (--spacing: 0.25rem). */
+}
+
+html {
+  color-scheme: dark;
 }
 
 body {
@@ -46,5 +91,7 @@ body {
   *::after {
     transition-duration: 0.01ms !important;
     animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    scroll-behavior: auto !important;
   }
 }

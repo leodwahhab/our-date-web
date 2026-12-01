@@ -43,7 +43,7 @@ export function DeleteAccount() {
           <button
             type="button"
             onClick={() => setOpen(true)}
-            className="mt-4 h-11 rounded-full bg-danger px-5 font-bold text-white"
+            className="mt-4 h-11 rounded-full bg-danger px-5 font-bold text-danger-foreground"
           >
             Delete my account and data
           </button>
@@ -78,7 +78,7 @@ export function DeleteAccount() {
               type="button"
               onClick={onConfirm}
               disabled={!confirmed || deletion.isPending}
-              className="h-11 rounded-full bg-danger px-5 font-bold text-white disabled:opacity-50"
+              className="h-11 rounded-full bg-danger px-5 font-bold text-danger-foreground disabled:opacity-50"
             >
               {deletion.isPending ? "Deleting…" : "Permanently delete everything"}
             </button>

@@ -37,7 +37,7 @@ export function Welcome() {
           type="button"
           disabled={create.isPending}
           onClick={() => create.mutate(undefined, { onSuccess: () => router.push("/us") })}
-          className="h-11 rounded-full bg-brand px-5 font-extrabold text-background disabled:opacity-50"
+          className="h-11 rounded-full bg-brand px-5 font-extrabold text-brand-foreground disabled:opacity-50"
         >
           {create.isPending ? "Creating…" : "Create our couple"}
         </button>
