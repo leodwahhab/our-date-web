@@ -1,13 +1,31 @@
 @import "tailwindcss";
 
+/* Design tokens from docs/plan-ux.md section 3. Dark only for the MVP. */
 :root {
   --background: #1c1d21;
+  --surface: #26282d;
+  --raised: #2f3238;
   --foreground: #f4f1ec;
+  --muted: #a1a1aa;
+  /* Brand red: "us / together". Pair with dark text (white on it is below AA). */
+  --brand: #ef4444;
+  /* Warm yellow: favorites, selection, sparkle moments. */
+  --highlight: #fbbf24;
+  /* Destructive actions: deeper than the brand red, always with a text label. */
+  --danger: #b91c1c;
+  --danger-text: #fca5a5;
 }
 
 @theme inline {
   --color-background: var(--background);
+  --color-surface: var(--surface);
+  --color-raised: var(--raised);
   --color-foreground: var(--foreground);
+  --color-muted: var(--muted);
+  --color-brand: var(--brand);
+  --color-highlight: var(--highlight);
+  --color-danger: var(--danger);
+  --color-danger-text: var(--danger-text);
   --font-sans: var(--font-nunito);
 }
 
@@ -15,4 +33,18 @@ body {
   background: var(--background);
   color: var(--foreground);
   font-family: var(--font-nunito), system-ui, sans-serif;
+}
+
+:focus-visible {
+  outline: 2px solid var(--highlight);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+  }
 }
