@@ -246,6 +246,25 @@
         "tags" : [ "couple-controller" ]
       }
     },
+    "/api/markers" : {
+      "get" : {
+        "operationId" : "listMyMarkers",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/MapMarkersResponse"
+                }
+              }
+            },
+            "description" : "Marked places, by name"
+          }
+        },
+        "summary" : "My and my partner's favorite and want-to-go places, for the map",
+        "tags" : [ "place-controller" ]
+      }
+    },
     "/api/me" : {
       "delete" : {
         "description" : "Leaves the couple first, then erases the user's data and their sign-in account. Safe to retry.",
@@ -331,6 +350,46 @@
         },
         "summary" : "Download my data as JSON",
         "tags" : [ "export-controller" ]
+      }
+    },
+    "/api/places" : {
+      "post" : {
+        "description" : "Send a search or POI result as is. Idempotent: the same provider ref always returns the same place id.",
+        "operationId" : "upsertPlace",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/UpsertPlaceRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PlaceResponse"
+                }
+              }
+            },
+            "description" : "Our place"
+          },
+          "400" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiProblem"
+                }
+              }
+            },
+            "description" : "Bad request"
+          }
+        },
+        "summary" : "Get our place for a provider place, creating it on first use",
+        "tags" : [ "place-controller" ]
       }
     },
     "/api/places/pois" : {
@@ -500,6 +559,92 @@
         },
         "summary" : "Search places by name or address (autocomplete)",
         "tags" : [ "discovery-controller" ]
+      }
+    },
+    "/api/places/{id}" : {
+      "get" : {
+        "operationId" : "getPlace",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PlaceDetailResponse"
+                }
+              }
+            },
+            "description" : "The place"
+          },
+          "404" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiProblem"
+                }
+              }
+            },
+            "description" : "place_not_found"
+          }
+        },
+        "summary" : "A place with my flags and my partner's",
+        "tags" : [ "place-controller" ]
+      }
+    },
+    "/api/places/{id}/flags" : {
+      "put" : {
+        "operationId" : "setMyPlaceFlags",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/SetPlaceFlagsRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PlaceDetailResponse"
+                }
+              }
+            },
+            "description" : "The place with the updated flags"
+          },
+          "404" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiProblem"
+                }
+              }
+            },
+            "description" : "place_not_found"
+          }
+        },
+        "summary" : "Set my favorite and/or want-to-go flag on a place",
+        "tags" : [ "place-controller" ]
       }
     },
     "/api/routes" : {
@@ -706,6 +851,39 @@
         },
         "required" : [ "code" ]
       },
+      "MapMarkerResponse" : {
+        "type" : "object",
+        "properties" : {
+          "mine" : {
+            "$ref" : "#/components/schemas/PlaceFlagsResponse"
+          },
+          "partner" : {
+            "$ref" : "#/components/schemas/PlaceFlagsResponse",
+            "description" : "The partner's flags; both false when solo"
+          },
+          "place" : {
+            "$ref" : "#/components/schemas/PlaceResponse"
+          }
+        },
+        "required" : [ "mine", "partner", "place" ]
+      },
+      "MapMarkersResponse" : {
+        "type" : "object",
+        "properties" : {
+          "partner" : {
+            "$ref" : "#/components/schemas/PlacePartnerResponse",
+            "description" : "Absent when the caller is solo"
+          },
+          "places" : {
+            "type" : "array",
+            "description" : "Places the caller or the partner marked as favorite or want-to-go",
+            "items" : {
+              "$ref" : "#/components/schemas/MapMarkerResponse"
+            }
+          }
+        },
+        "required" : [ "places" ]
+      },
       "MeResponse" : {
         "type" : "object",
         "properties" : {
@@ -731,6 +909,21 @@
         },
         "required" : [ "createdAt", "displayName", "id" ]
       },
+      "PartnerPlaceFlagsResponse" : {
+        "type" : "object",
+        "properties" : {
+          "favorite" : {
+            "type" : "boolean"
+          },
+          "partner" : {
+            "$ref" : "#/components/schemas/PlacePartnerResponse"
+          },
+          "wantToGo" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "favorite", "partner", "wantToGo" ]
+      },
       "PartnerResponse" : {
         "type" : "object",
         "properties" : {
@@ -751,6 +944,86 @@
           }
         },
         "required" : [ "displayName", "id", "joinedAt" ]
+      },
+      "PlaceDetailResponse" : {
+        "type" : "object",
+        "properties" : {
+          "mine" : {
+            "$ref" : "#/components/schemas/PlaceFlagsResponse"
+          },
+          "partner" : {
+            "$ref" : "#/components/schemas/PartnerPlaceFlagsResponse",
+            "description" : "The partner's flags on this place. Absent when the caller is solo."
+          },
+          "place" : {
+            "$ref" : "#/components/schemas/PlaceResponse"
+          }
+        },
+        "required" : [ "mine", "place" ]
+      },
+      "PlaceFlagsResponse" : {
+        "type" : "object",
+        "properties" : {
+          "favorite" : {
+            "type" : "boolean"
+          },
+          "wantToGo" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "favorite", "wantToGo" ]
+      },
+      "PlacePartnerResponse" : {
+        "type" : "object",
+        "properties" : {
+          "avatarUrl" : {
+            "type" : "string",
+            "description" : "Profile photo. Absent: show initials."
+          },
+          "displayName" : {
+            "type" : "string"
+          },
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        },
+        "required" : [ "displayName", "id" ]
+      },
+      "PlaceResponse" : {
+        "type" : "object",
+        "description" : "One of our places (created the first time someone interacted with it)",
+        "properties" : {
+          "address" : {
+            "type" : "string"
+          },
+          "category" : {
+            "type" : "string",
+            "enum" : [ "RESTAURANT", "BAR", "CLUB", "CAFE", "PARK", "THEATER", "CINEMA", "MUSEUM", "OTHER" ]
+          },
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "lat" : {
+            "type" : "number",
+            "format" : "double"
+          },
+          "lon" : {
+            "type" : "number",
+            "format" : "double"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "provider" : {
+            "type" : "string"
+          },
+          "providerId" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "category", "id", "lat", "lon", "name", "provider", "providerId" ]
       },
       "PlaceSearchResponse" : {
         "type" : "object",
@@ -890,6 +1163,18 @@
         },
         "required" : [ "distanceMeters", "durationSeconds", "mode", "path" ]
       },
+      "SetPlaceFlagsRequest" : {
+        "type" : "object",
+        "description" : "Omitted flags stay as they are",
+        "properties" : {
+          "favorite" : {
+            "type" : "boolean"
+          },
+          "wantToGo" : {
+            "type" : "boolean"
+          }
+        }
+      },
       "UpdateMeRequest" : {
         "type" : "object",
         "properties" : {
@@ -900,6 +1185,48 @@
           }
         },
         "required" : [ "displayName" ]
+      },
+      "UpsertPlaceRequest" : {
+        "type" : "object",
+        "properties" : {
+          "address" : {
+            "type" : "string",
+            "maxLength" : 500,
+            "minLength" : 0
+          },
+          "category" : {
+            "type" : "string",
+            "enum" : [ "RESTAURANT", "BAR", "CLUB", "CAFE", "PARK", "THEATER", "CINEMA", "MUSEUM", "OTHER" ]
+          },
+          "lat" : {
+            "type" : "number",
+            "format" : "double",
+            "maximum" : 90,
+            "minimum" : -90
+          },
+          "lon" : {
+            "type" : "number",
+            "format" : "double",
+            "maximum" : 180,
+            "minimum" : -180
+          },
+          "name" : {
+            "type" : "string",
+            "maxLength" : 300,
+            "minLength" : 0
+          },
+          "provider" : {
+            "type" : "string",
+            "example" : "osm",
+            "pattern" : "[a-z][a-z0-9_-]{1,31}"
+          },
+          "providerId" : {
+            "type" : "string",
+            "example" : "N2576273169",
+            "pattern" : "[A-Za-z0-9_:.\\-]{1,128}"
+          }
+        },
+        "required" : [ "category", "lat", "lon", "name", "provider", "providerId" ]
       }
     },
     "securitySchemes" : {

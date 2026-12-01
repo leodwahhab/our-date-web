@@ -93,6 +93,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/markers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** My and my partner's favorite and want-to-go places, for the map */
+        get: operations["listMyMarkers"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/me": {
         parameters: {
             query?: never;
@@ -135,6 +152,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/places": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Get our place for a provider place, creating it on first use
+         * @description Send a search or POI result as is. Idempotent: the same provider ref always returns the same place id.
+         */
+        post: operations["upsertPlace"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/places/pois": {
         parameters: {
             query?: never;
@@ -162,6 +199,40 @@ export interface paths {
         /** Search places by name or address (autocomplete) */
         get: operations["searchPlaces"];
         put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/places/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A place with my flags and my partner's */
+        get: operations["getPlace"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/places/{id}/flags": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Set my favorite and/or want-to-go flag on a place */
+        put: operations["setMyPlaceFlags"];
         post?: never;
         delete?: never;
         options?: never;
@@ -257,6 +328,18 @@ export interface components {
         JoinCoupleRequest: {
             code: string;
         };
+        MapMarkerResponse: {
+            mine: components["schemas"]["PlaceFlagsResponse"];
+            /** @description The partner's flags; both false when solo */
+            partner: components["schemas"]["PlaceFlagsResponse"];
+            place: components["schemas"]["PlaceResponse"];
+        };
+        MapMarkersResponse: {
+            /** @description Absent when the caller is solo */
+            partner?: components["schemas"]["PlacePartnerResponse"];
+            /** @description Places the caller or the partner marked as favorite or want-to-go */
+            places: components["schemas"]["MapMarkerResponse"][];
+        };
         MeResponse: {
             /** @description Profile photo (from Google). Absent: show initials. */
             avatarUrl?: string;
@@ -268,6 +351,11 @@ export interface components {
             /** Format: uuid */
             id: string;
         };
+        PartnerPlaceFlagsResponse: {
+            favorite: boolean;
+            partner: components["schemas"]["PlacePartnerResponse"];
+            wantToGo: boolean;
+        };
         PartnerResponse: {
             /** @description Profile photo. Absent: show initials. */
             avatarUrl?: string;
@@ -276,6 +364,38 @@ export interface components {
             id: string;
             /** Format: date-time */
             joinedAt: string;
+        };
+        PlaceDetailResponse: {
+            mine: components["schemas"]["PlaceFlagsResponse"];
+            /** @description The partner's flags on this place. Absent when the caller is solo. */
+            partner?: components["schemas"]["PartnerPlaceFlagsResponse"];
+            place: components["schemas"]["PlaceResponse"];
+        };
+        PlaceFlagsResponse: {
+            favorite: boolean;
+            wantToGo: boolean;
+        };
+        PlacePartnerResponse: {
+            /** @description Profile photo. Absent: show initials. */
+            avatarUrl?: string;
+            displayName: string;
+            /** Format: uuid */
+            id: string;
+        };
+        /** @description One of our places (created the first time someone interacted with it) */
+        PlaceResponse: {
+            address?: string;
+            /** @enum {string} */
+            category: "RESTAURANT" | "BAR" | "CLUB" | "CAFE" | "PARK" | "THEATER" | "CINEMA" | "MUSEUM" | "OTHER";
+            /** Format: uuid */
+            id: string;
+            /** Format: double */
+            lat: number;
+            /** Format: double */
+            lon: number;
+            name: string;
+            provider: string;
+            providerId: string;
         };
         PlaceSearchResponse: {
             results: components["schemas"]["ProviderPlaceResponse"][];
@@ -327,8 +447,27 @@ export interface components {
             /** @description The line to draw, in order */
             path: components["schemas"]["RoutePoint"][];
         };
+        /** @description Omitted flags stay as they are */
+        SetPlaceFlagsRequest: {
+            favorite?: boolean;
+            wantToGo?: boolean;
+        };
         UpdateMeRequest: {
             displayName: string;
+        };
+        UpsertPlaceRequest: {
+            address?: string;
+            /** @enum {string} */
+            category: "RESTAURANT" | "BAR" | "CLUB" | "CAFE" | "PARK" | "THEATER" | "CINEMA" | "MUSEUM" | "OTHER";
+            /** Format: double */
+            lat: number;
+            /** Format: double */
+            lon: number;
+            name: string;
+            /** @example osm */
+            provider: string;
+            /** @example N2576273169 */
+            providerId: string;
         };
     };
     responses: never;
@@ -562,6 +701,26 @@ export interface operations {
             };
         };
     };
+    listMyMarkers: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Marked places, by name */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MapMarkersResponse"];
+                };
+            };
+        };
+    };
     getMe: {
         parameters: {
             query?: never;
@@ -649,6 +808,39 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["DataExportResponse"];
+                };
+            };
+        };
+    };
+    upsertPlace: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpsertPlaceRequest"];
+            };
+        };
+        responses: {
+            /** @description Our place */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlaceResponse"];
+                };
+            };
+            /** @description Bad request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiProblem"];
                 };
             };
         };
@@ -741,6 +933,72 @@ export interface operations {
             };
             /** @description places_unavailable: the search service failed */
             503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiProblem"];
+                };
+            };
+        };
+    };
+    getPlace: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The place */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlaceDetailResponse"];
+                };
+            };
+            /** @description place_not_found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiProblem"];
+                };
+            };
+        };
+    };
+    setMyPlaceFlags: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SetPlaceFlagsRequest"];
+            };
+        };
+        responses: {
+            /** @description The place with the updated flags */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlaceDetailResponse"];
+                };
+            };
+            /** @description place_not_found */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };
