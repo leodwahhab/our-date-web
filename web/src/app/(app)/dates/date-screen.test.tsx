@@ -27,6 +27,12 @@ vi.mock("next/dynamic", () => ({
 const cafe = { id: "p1", provider: "osm", providerId: "N1", name: "Menta Café", lat: -23.56, lon: -46.65, category: "CAFE" };
 const park = { id: "p2", provider: "osm", providerId: "W2", name: "Ibirapuera", lat: -23.58, lon: -46.66, category: "PARK" };
 
+const routePath = [
+  { lat: -23.56, lon: -46.65 },
+  { lat: -23.57, lon: -46.655 },
+  { lat: -23.58, lon: -46.66 },
+];
+
 const saved = {
   id: "d1",
   title: "Friday night",
@@ -53,6 +59,11 @@ describe("DateScreen", () => {
       if (path === "/api/routes/modes") return Promise.resolve(ok({ modes: ["WALK", "DRIVE"] }));
       return Promise.resolve(ok({}));
     });
+    mocks.post.mockImplementation((path: string) =>
+      path === "/api/routes"
+        ? Promise.resolve(ok({ mode: "WALK", distanceMeters: 2400, durationSeconds: 1800, path: routePath }))
+        : Promise.resolve(ok({})),
+    );
   });
 
   it("opens a date with its stops on the map and saves changes for both of us", async () => {
@@ -67,6 +78,17 @@ describe("DateScreen", () => {
       ["Menta Café", "planned"],
       ["Ibirapuera", "planned"],
     ]);
+
+    // The route through the stops is drawn on the map, with turn-by-turn directions one tap away.
+    await vi.waitFor(() => expect(mocks.props?.route).toEqual(routePath));
+    expect(mocks.post).toHaveBeenCalledWith("/api/routes", {
+      body: { points: [{ lat: -23.56, lon: -46.65 }, { lat: -23.58, lon: -46.66 }], mode: "WALK" },
+    });
+    expect(await screen.findByText("About 30 min walking · 2.4 km")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /Open in Google Maps/ })).toHaveAttribute(
+      "href",
+      "https://www.google.com/maps/dir/?api=1&origin=-23.56%2C-46.65&destination=-23.58%2C-46.66&travelmode=walking",
+    );
 
     await userEvent.clear(title);
     await userEvent.type(title, "Saturday night");

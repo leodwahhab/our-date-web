@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { DateEditor, type DateDraft } from "@/components/dates/date-editor";
+import { RouteSummary } from "@/components/dates/route-summary";
 import { BottomSheet, type SnapPoint } from "@/components/map/bottom-sheet";
 import type { MapViewHandle } from "@/components/map/map-view";
 import { SearchPill } from "@/components/map/search-pill";
@@ -24,7 +25,7 @@ import {
 } from "@/lib/dates";
 import { buildMapFeatures } from "@/lib/map/features";
 import { DEFAULT_CENTER, type LatLon } from "@/lib/map/geo";
-import { placeErrorMessage, useRouteModes, useUpsertPlace, type TravelMode } from "@/lib/places";
+import { placeErrorMessage, useRoute, useRouteModes, useUpsertPlace, type TravelMode } from "@/lib/places";
 
 // MapLibre needs the browser (WebGL, window): never render it on the server.
 const MapView = dynamic(() => import("@/components/map/map-view"), {
@@ -109,6 +110,8 @@ function DateEditorScreen({ date }: { date: OurDate | null }) {
 
   const available: TravelMode[] = modes.data ?? ["WALK", "DRIVE"];
   const points = useMemo(() => draft.stops.map((s) => ({ lat: s.place.lat, lon: s.place.lon })), [draft.stops]);
+  // The route through the stops, in order, drawn as the yellow dashed line.
+  const route = useRoute(points, draft.travelMode);
   const features = useMemo(
     () =>
       buildMapFeatures({
@@ -182,6 +185,7 @@ function DateEditorScreen({ date }: { date: OurDate | null }) {
         ref={map}
         initialCenter={initialCenter}
         features={features}
+        route={points.length >= 2 ? route.data?.path : null}
         onViewportChange={(viewport) => {
           setNear(viewport.center);
           // The map is ready: show every stop once.
@@ -217,6 +221,7 @@ function DateEditorScreen({ date }: { date: OurDate | null }) {
             onSave={save}
             onDelete={date ? destroy : undefined}
             deleting={remove.isPending}
+            stopsFooter={<RouteSummary stops={points} mode={draft.travelMode} route={route} />}
           />
         </div>
       </BottomSheet>
