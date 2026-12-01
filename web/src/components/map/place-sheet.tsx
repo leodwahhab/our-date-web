@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useId, useState } from "react";
 import { Avatar } from "@/components/avatar";
 import {
   categoryName,
@@ -11,6 +11,7 @@ import {
   type FlagChange,
   type ProviderPlace,
 } from "@/lib/places";
+import { PlaceVisits } from "@/components/visits/place-visits";
 import { Icon, categoryIcon } from "./icons";
 import { ActionButton, AddToDateAction, BeenHereAction, type PlaceActionContext } from "./place-actions";
 
@@ -30,6 +31,8 @@ export function PlaceSheetContent({ selection, onPlaceId }: PlaceSheetContentPro
   const upsert = useUpsertPlace();
   const setFlags = useSetPlaceFlags();
   const [error, setError] = useState<unknown>(null);
+  const [logging, setLogging] = useState(false);
+  const visitFormId = useId();
 
   async function ensurePlaceId(): Promise<string> {
     if (placeId) return placeId;
@@ -108,7 +111,12 @@ export function PlaceSheetContent({ selection, onPlaceId }: PlaceSheetContentPro
           disabled={busy}
           onClick={() => toggle({ wantToGo: !wantToGo })}
         />
-        <BeenHereAction {...context} />
+        <BeenHereAction
+          {...context}
+          open={logging}
+          formId={visitFormId}
+          onToggle={() => setLogging((l) => !l)}
+        />
         <AddToDateAction {...context} />
       </div>
 
@@ -117,6 +125,13 @@ export function PlaceSheetContent({ selection, onPlaceId }: PlaceSheetContentPro
           {placeErrorMessage(error ?? detail.error)}
         </p>
       )}
+
+      <PlaceVisits
+        context={context}
+        formId={visitFormId}
+        logging={logging}
+        onLoggingChange={setLogging}
+      />
 
       {!partner && !favorite && !wantToGo && (
         <p className="text-sm text-muted">
