@@ -1,6 +1,7 @@
 "use client";
 
 import { useRef, useState, type ReactNode } from "react";
+import { useReportSheetFull } from "@/components/nav/chrome";
 
 export type SnapPoint = "peek" | "half" | "full";
 
@@ -38,6 +39,8 @@ export function BottomSheet({ label, snap, onSnapChange, onClose, children }: Bo
   const drag = useRef<{ startY: number; pointerId: number } | null>(null);
   const [dragY, setDragY] = useState(0);
   const [dragging, setDragging] = useState(false);
+  // The tab bar steps aside while the sheet is full (plan-ux section 4).
+  useReportSheetFull(snap === "full");
 
   function move(direction: 1 | -1) {
     const next = ORDER[ORDER.indexOf(snap) + direction];
@@ -83,8 +86,8 @@ export function BottomSheet({ label, snap, onSnapChange, onClose, children }: Bo
         // Read by the translate-y utility below; desktop resets it.
         ["--sheet-offset" as string]: dragging ? `calc(${OFFSET[snap]} + ${dragY}px)` : OFFSET[snap],
       }}
-      className={`pointer-events-auto absolute inset-x-0 bottom-0 z-20 flex h-[calc(100%-0.5rem)] translate-y-(--sheet-offset) flex-col rounded-t-3xl bg-surface shadow-[0_-8px_32px_rgba(0,0,0,0.45)] lg:inset-y-0 lg:right-auto lg:left-0 lg:h-full lg:w-[400px] lg:translate-y-0 lg:rounded-none lg:rounded-r-3xl ${
-        dragging ? "" : "transition-[translate] duration-250 ease-[cubic-bezier(0.32,0.72,0,1)]"
+      className={`pointer-events-auto absolute inset-x-0 bottom-0 z-20 flex h-[calc(100%-0.5rem)] translate-y-(--sheet-offset) flex-col rounded-t-sheet bg-surface shadow-sheet lg:inset-y-0 lg:right-auto lg:left-0 lg:h-full lg:w-[400px] lg:translate-y-0 lg:rounded-none lg:rounded-r-sheet ${
+        dragging ? "" : "transition-[translate] duration-250 ease-spring"
       }`}
     >
       <div className="flex items-center justify-between px-2 pt-2 lg:hidden">
@@ -117,7 +120,7 @@ export function BottomSheet({ label, snap, onSnapChange, onClose, children }: Bo
           }}
           className="flex h-8 flex-1 touch-none items-center justify-center"
         >
-          <span className="h-1.5 w-10 rounded-full bg-raised" />
+          <span className="h-1.5 w-10 rounded-full bg-raised-hover" />
         </button>
         <CloseButton onClose={onClose} />
       </div>
