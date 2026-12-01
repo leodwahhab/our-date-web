@@ -50,6 +50,10 @@ function draftFrom(date: OurDate): DateDraft {
   };
 }
 
+function emptyDraft(): DateDraft {
+  return { title: "", startsAt: toLocalInput(defaultStart()), travelMode: "WALK", stops: [], note: "" };
+}
+
 function fieldsFrom(draft: DateDraft): DateFields {
   return {
     title: draft.title.trim(),
@@ -103,11 +107,7 @@ function DateEditorScreen({ date }: { date: OurDate | null }) {
   const [near, setNear] = useState<LatLon | null>(null);
   const fitted = useRef(false);
   const [message, setMessage] = useState<{ kind: "error" | "info"; text: string } | null>(null);
-  const [draft, setDraft] = useState<DateDraft>(() =>
-    date
-      ? draftFrom(date)
-      : { title: "", startsAt: toLocalInput(defaultStart()), travelMode: "WALK", stops: [], note: "" },
-  );
+  const [draft, setDraft] = useState<DateDraft>(() => (date ? draftFrom(date) : emptyDraft()));
 
   const available: TravelMode[] = modes.data ?? ["WALK", "DRIVE"];
   const points = useMemo(() => draft.stops.map((s) => ({ lat: s.place.lat, lon: s.place.lon })), [draft.stops]);
@@ -159,6 +159,8 @@ function DateEditorScreen({ date }: { date: OurDate | null }) {
         setMessage({ kind: "info", text: "Saved. We'll both see the changes." });
       } else {
         const created = await create.mutateAsync(fieldsFrom(draft));
+        // Next.js keeps this page alive (hidden) after navigating: start fresh next time.
+        setDraft(emptyDraft());
         router.replace(`/dates/${created.id}`);
       }
     } catch (error) {
