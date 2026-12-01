@@ -22,7 +22,7 @@ import java.util.UUID;
  * <li>Return plain records, lists and maps that Jackson can serialize. {@code null} omits the
  * section. Section names are unique, lower camel case.</li>
  * <li>Contributors run in {@code @Order} order inside one read-only transaction. Taken: profile (0),
- * couple (10). Use 100 and up.</li>
+ * couple (10), places (100), visits (110). Use 100 and up.</li>
  * </ul>
  */
 public interface ExportContributor {

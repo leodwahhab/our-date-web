@@ -4,6 +4,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "@/lib/api/client";
 import { expectOk, problemCode, unwrap } from "@/lib/api/errors";
 import type { components } from "@/lib/api/schema";
+import type { PlaceMarkerInput } from "@/lib/map/features";
 import { markersQueryKey } from "@/lib/places";
 
 export type Visit = components["schemas"]["VisitResponse"];
@@ -123,4 +124,24 @@ export function formatVisitedOn(visitedOn: string | undefined | null): string | 
     month: "long",
     ...(precision === "day" ? { day: "numeric" } : {}),
   }).format(date);
+}
+
+/**
+ * Map marker inputs from the visits I can see (`useVisits`): a place is "visited together" if any
+ * visit there is joint, and "visited on my own" (dashed outline) if I have a visit there that
+ * isn't joint. Only my own visits ever count as solo; a partner's visit is only ever returned when
+ * it is joint. Pass the result (plus the dates feature's `planned` inputs) as `extras`.
+ */
+export function visitMarkerInputs(visits: readonly Visit[]): PlaceMarkerInput[] {
+  const byPlace = new Map<string, PlaceMarkerInput>();
+  for (const v of visits) {
+    const jointVisited = v.joint;
+    const soloVisited = v.mine && !v.joint;
+    if (!jointVisited && !soloVisited) continue;
+    const entry = byPlace.get(v.place.id) ?? { place: v.place };
+    if (jointVisited) entry.jointVisited = true;
+    if (soloVisited) entry.soloVisited = true;
+    byPlace.set(v.place.id, entry);
+  }
+  return [...byPlace.values()];
 }

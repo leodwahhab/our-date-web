@@ -14,7 +14,6 @@ import {
   partnerInitials,
   type MapFeature,
   type MarkerKind,
-  type PlaceMarkerInput,
 } from "@/lib/map/features";
 import { MARKER_PRECEDENCE } from "@/lib/map/precedence";
 import { DEFAULT_CENTER, isAreaTooLarge, type LatLon } from "@/lib/map/geo";
@@ -27,6 +26,7 @@ import {
   type PlaceCategory,
   type ProviderPlace,
 } from "@/lib/places";
+import { useVisits, visitMarkerInputs } from "@/lib/visits";
 import { Welcome } from "./welcome";
 
 // MapLibre needs the browser (WebGL, window): never render it on the server.
@@ -34,13 +34,6 @@ const MapView = dynamic(() => import("@/components/map/map-view"), {
   ssr: false,
   loading: () => <div className="absolute inset-0 animate-pulse bg-surface" aria-hidden="true" />,
 });
-
-/**
- * Visited and planned places for the marker layer. TODO(plan-visits, plan-dates): build this from
- * the visits and dates queries (`{ place, jointVisited | soloVisited | planned }` per place) and
- * pass it to `buildMapFeatures`; the precedence rules then pick each marker.
- */
-const NO_EXTRAS: PlaceMarkerInput[] = [];
 
 /**
  * Where the map opens: the browser's location if the person allows it (used only to centre the
@@ -79,6 +72,10 @@ export function MapHome() {
   });
 
   const markers = useMarkers();
+  const visits = useVisits();
+  // Visited (and, with the dates plan, planned) places. TODO(plan-dates): append the planned
+  // date stops ({ place, planned: true }); the precedence rules pick each marker.
+  const extras = useMemo(() => visitMarkerInputs(visits.data ?? []), [visits.data]);
   const tooLarge = viewport !== null && isAreaTooLarge(viewport.box);
   const pois = usePois(category && !tooLarge ? (viewport?.box ?? null) : null, category);
   const poiList = Array.isArray(pois.data) ? pois.data : [];
@@ -89,18 +86,19 @@ export function MapHome() {
         marked: markers.data?.places ?? [],
         partner: markers.data?.partner,
         pois: poiList,
-        extras: NO_EXTRAS,
+        extras,
         visible,
       }),
     // poiList is derived from pois.data.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [markers.data, pois.data, visible],
+    [markers.data, pois.data, extras, visible],
   );
 
   function open(place: ProviderPlace, placeId?: string) {
     const known =
       placeId ??
-      markers.data?.places.find((m) => providerKey(m.place) === providerKey(place))?.place.id;
+      markers.data?.places.find((m) => providerKey(m.place) === providerKey(place))?.place.id ??
+      extras.find((x) => providerKey(x.place) === providerKey(place))?.place.id;
     setSelection({ place, placeId: known ?? null });
     setSnap("half");
   }

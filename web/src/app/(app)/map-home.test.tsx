@@ -50,6 +50,36 @@ describe("MapHome", () => {
     expect(await screen.findByRole("region", { name: "Menta Café" })).toBeInTheDocument();
   });
 
+  it("draws visited places: together beats favorite, my solo visits get their own marker", async () => {
+    const park = { id: "p2", provider: "osm", providerId: "N2", name: "Parque", lat: -23.58, lon: -46.66, category: "PARK" };
+    const base = { owner: { id: "a", displayName: "Ana" }, createdAt: "2026-12-01T00:00:00Z", updatedAt: "2026-12-01T00:00:00Z" };
+    const fallback = mocks.get.getMockImplementation()!;
+    mocks.get.mockImplementation((path: string, init?: unknown) =>
+      path === "/api/visits"
+        ? Promise.resolve(
+            ok({
+              visits: [
+                { ...base, id: "v1", place: marked.place, withPartner: true, joint: true, mine: false },
+                { ...base, id: "v2", place: park, withPartner: false, joint: false, mine: true },
+              ],
+            }),
+          )
+        : fallback(path, init),
+    );
+    renderWithQuery(<MapHome />);
+
+    await vi.waitFor(() => expect(mocks.props?.features).toHaveLength(2));
+    const kinds = Object.fromEntries(mocks.props!.features.map((f) => [f.name, f.kind]));
+    expect(kinds).toEqual({ "Menta Café": "jointVisited", Parque: "soloVisited" });
+
+    // A place known only from visits opens with our id (no need to create it again).
+    mocks.props!.onSelect!(mocks.props!.features.find((f) => f.name === "Parque")!);
+    expect(await screen.findByRole("region", { name: "Parque" })).toBeInTheDocument();
+    await vi.waitFor(() =>
+      expect(mocks.get).toHaveBeenCalledWith("/api/visits", { params: { query: { placeId: "p2" } } }),
+    );
+  });
+
   it("loads POIs for the visible area when a chip is on, and hides a layer from the legend", async () => {
     renderWithQuery(<MapHome />);
     await vi.waitFor(() => expect(mocks.props).not.toBeNull());

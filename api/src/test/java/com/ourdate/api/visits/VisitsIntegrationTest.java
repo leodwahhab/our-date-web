@@ -249,6 +249,38 @@ class VisitsIntegrationTest {
 	}
 
 	@Test
+	void theExportHasOnlyMyOwnVisits() throws Exception {
+		Person ana = person("Ana");
+		Person bruno = person("Bruno");
+		couple(ana, bruno);
+		String cafe = place(ana, "Menta Café");
+		String anas = visit(ana, cafe, "\"withPartner\":true,\"note\":\"Ana's note\"");
+		visit(bruno, cafe, "\"withPartner\":true,\"note\":\"Bruno's note\"");
+
+		mvc.perform(get("/api/me/export").with(ana.token()))
+			.andExpect(status().isOk())
+			.andExpect(jsonPath("$.sections.visits.length()").value(1))
+			.andExpect(jsonPath("$.sections.visits[0].id").value(anas))
+			.andExpect(jsonPath("$.sections.visits[0].note").value("Ana's note"));
+	}
+
+	@Test
+	void deletingMyAccountDeletesMyVisitsOnly() throws Exception {
+		Person ana = person("Ana");
+		Person bruno = person("Bruno");
+		couple(ana, bruno);
+		String cafe = place(ana, "Menta Café");
+		visit(ana, cafe, "\"withPartner\":true");
+		String brunos = visit(bruno, cafe, "\"withPartner\":true");
+
+		mvc.perform(delete("/api/me").with(ana.token())).andExpect(status().isNoContent());
+
+		assertThat(jdbc.queryForObject("SELECT count(*) FROM visit WHERE user_id = ?", Integer.class, ana.id()))
+			.isZero();
+		assertThat(visibleIds(bruno)).containsExactly(brunos);
+	}
+
+	@Test
 	void aConfirmedDateCreatesJointVisitsForBothOnce() throws Exception {
 		Person ana = person("Ana");
 		Person bruno = person("Bruno");
