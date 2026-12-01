@@ -1,6 +1,8 @@
 "use client";
 
 import Link from "next/link";
+import { useState, type ReactNode } from "react";
+import { ConfirmPrompt } from "@/components/dates/confirm-prompt";
 import { DateCard } from "@/components/dates/date-card";
 import { dateErrorMessage, splitDates, useDates, type OurDate } from "@/lib/dates";
 
@@ -10,6 +12,7 @@ export function DatesView() {
   const all = dates.data ?? [];
   const { toConfirm, upcoming, past } = splitDates(all);
   const anyShared = all.some((d) => d.shared);
+  const [answered, setAnswered] = useState<string | null>(null);
 
   return (
     <>
@@ -22,6 +25,10 @@ export function DatesView() {
           Plan a date
         </Link>
       </div>
+
+      <p role="status" className={answered ? "rounded-2xl bg-surface px-4 py-3 font-semibold" : "sr-only"}>
+        {answered}
+      </p>
 
       {dates.isPending ? (
         <div role="status" aria-label="Loading our dates" className="flex flex-col gap-3">
@@ -54,7 +61,12 @@ export function DatesView() {
         </div>
       ) : (
         <>
-          <Section title="Did this happen?" dates={toConfirm} anyShared={anyShared} />
+          <Section
+            title="Did this happen?"
+            dates={toConfirm}
+            anyShared={anyShared}
+            extra={(d) => <ConfirmPrompt date={d} onAnswered={setAnswered} />}
+          />
           <Section
             title="Coming up"
             dates={upcoming}
@@ -73,11 +85,14 @@ function Section({
   dates,
   anyShared,
   empty,
+  extra,
 }: {
   title: string;
   dates: OurDate[];
   anyShared: boolean;
   empty?: string;
+  /** Rendered inside each card (e.g. "Did this happen?"). */
+  extra?: (date: OurDate) => ReactNode;
 }) {
   if (dates.length === 0 && !empty) return null;
   return (
@@ -89,7 +104,9 @@ function Section({
         <ul className="flex flex-col gap-3">
           {dates.map((d) => (
             <li key={d.id}>
-              <DateCard date={d} personal={anyShared && !d.shared} />
+              <DateCard date={d} personal={anyShared && !d.shared}>
+                {extra?.(d)}
+              </DateCard>
             </li>
           ))}
         </ul>

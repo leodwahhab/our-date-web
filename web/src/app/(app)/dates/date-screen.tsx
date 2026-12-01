@@ -4,6 +4,7 @@ import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
+import { ConfirmPrompt } from "@/components/dates/confirm-prompt";
 import { DateEditor, type DateDraft } from "@/components/dates/date-editor";
 import { RouteSummary } from "@/components/dates/route-summary";
 import { BottomSheet, type SnapPoint } from "@/components/map/bottom-sheet";
@@ -221,6 +222,11 @@ function DateEditorScreen({ date }: { date: OurDate | null }) {
             onSave={save}
             onDelete={date ? destroy : undefined}
             deleting={remove.isPending}
+            header={
+              date?.status === "PLANNED" && date.awaitingConfirmation ? (
+                <ConfirmPrompt date={date} onAnswered={(text) => setMessage({ kind: "info", text })} />
+              ) : undefined
+            }
             stopsFooter={<RouteSummary stops={points} mode={draft.travelMode} route={route} />}
           />
         </div>

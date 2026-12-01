@@ -1,4 +1,5 @@
 import { screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { ok, problem, renderWithQuery } from "@/test/query";
 import { DatesView } from "./dates-view";
@@ -60,6 +61,25 @@ describe("DatesView", () => {
     const past = screen.getByRole("heading", { name: "Our past dates" }).closest("section")!;
     expect(within(past).getByRole("link", { name: "Museum day" })).toBeInTheDocument();
     expect(within(past).getByText("We went")).toBeInTheDocument();
+  });
+
+  it("asks about past planned dates; confirming moves them to our past dates", async () => {
+    const asked = aDate({ id: "d4", title: "Picnic", startsAt: "2026-11-28T15:00:00Z", awaitingConfirmation: true });
+    mocks.get
+      .mockResolvedValueOnce(ok({ dates: [asked] }))
+      .mockResolvedValue(ok({ dates: [{ ...asked, status: "DONE", awaitingConfirmation: false }] }));
+    mocks.post.mockResolvedValue(ok({ ...asked, status: "DONE", awaitingConfirmation: false }));
+    renderWithQuery(<DatesView />);
+
+    const section = (await screen.findByRole("heading", { name: "Did this happen?", level: 2 })).closest("section")!;
+    expect(within(section).getByRole("link", { name: "Picnic" })).toBeInTheDocument();
+    await userEvent.click(within(section).getByRole("button", { name: "Yes, we went" }));
+
+    expect(mocks.post).toHaveBeenCalledWith("/api/dates/{id}/confirm", expect.anything());
+    expect(await screen.findByText(/Lovely!/)).toBeInTheDocument();
+    const past = (await screen.findByRole("heading", { name: "Our past dates" })).closest("section")!;
+    expect(within(past).getByRole("link", { name: "Picnic" })).toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: "Did this happen?", level: 2 })).not.toBeInTheDocument();
   });
 
   it("shows a friendly error", async () => {
