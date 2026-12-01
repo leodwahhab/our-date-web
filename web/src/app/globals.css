@@ -80,9 +80,12 @@ body {
   font-family: var(--font-nunito), system-ui, sans-serif;
 }
 
-:focus-visible {
-  outline: 2px solid var(--highlight);
-  outline-offset: 2px;
+/* In the base layer so a component can restyle its own focus (e.g. the search pill's ring). */
+@layer base {
+  :focus-visible {
+    outline: 2px solid var(--highlight);
+    outline-offset: 2px;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

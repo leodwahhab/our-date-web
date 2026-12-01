@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { Avatar } from "@/components/avatar";
 import { Icon } from "@/components/map/icons";
+import { Button } from "@/components/ui/button";
 import { formatVisitedOn, type Visit } from "@/lib/visits";
 import { RatingStars } from "./rating-input";
 
@@ -33,7 +34,7 @@ export function VisitHistory({ visits, deleting, onEdit, onDelete }: VisitHistor
         const who = v.mine ? "You" : v.owner.displayName;
         const busy = deleting?.has(v.id) ?? false;
         return (
-          <li key={v.id} className="flex flex-col gap-2 rounded-2xl bg-raised p-3">
+          <li key={v.id} className="flex flex-col gap-2 rounded-card bg-raised p-3">
             <div className="flex items-center gap-2">
               <Avatar name={v.owner.displayName} avatarUrl={v.owner.avatarUrl} size={24} />
               <p className="min-w-0 flex-1 text-sm">
@@ -57,24 +58,20 @@ export function VisitHistory({ visits, deleting, onEdit, onDelete }: VisitHistor
               (confirming === v.id ? (
                 <div role="group" aria-label="Delete this visit?" className="flex items-center gap-2 text-sm">
                   <span className="flex-1 font-semibold">Delete this visit?</span>
-                  <button
-                    type="button"
+                  <Button
+                    variant="destructive"
+                    size="sm"
                     disabled={busy}
                     onClick={() => {
                       setConfirming(null);
                       onDelete(v);
                     }}
-                    className="h-9 rounded-full bg-danger px-4 font-bold text-danger-foreground disabled:opacity-50"
                   >
                     Delete
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setConfirming(null)}
-                    className="h-9 rounded-full bg-surface px-4 font-bold"
-                  >
+                  </Button>
+                  <Button variant="secondary" size="sm" className="bg-surface hover:bg-raised-hover" onClick={() => setConfirming(null)}>
                     Keep it
-                  </button>
+                  </Button>
                 </div>
               ) : (
                 <div className="flex justify-end gap-1">

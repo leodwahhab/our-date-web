@@ -4,6 +4,9 @@ import { useId, useState } from "react";
 import { ApiError } from "@/lib/api/errors";
 import { LOGIN_PATH } from "@/lib/auth/paths";
 import { useDeleteAccount } from "@/lib/me";
+import { Button } from "@/components/ui/button";
+import { Card, CardTitle } from "@/components/ui/card";
+import { Input, Label } from "@/components/ui/input";
 
 export const CONFIRM_WORD = "DELETE";
 
@@ -30,23 +33,17 @@ export function DeleteAccount() {
   }
 
   return (
-    <section aria-labelledby="delete-heading" className="rounded-2xl bg-surface p-6">
-      <h2 id="delete-heading" className="text-lg font-bold">
-        Delete my account and data
-      </h2>
+    <Card aria-labelledby="delete-heading">
+      <CardTitle id="delete-heading">Delete my account and data</CardTitle>
 
       {!open ? (
         <>
           <p className="mt-2 text-sm text-muted">
             Permanently removes your OurDate account. You&apos;ll be asked to confirm.
           </p>
-          <button
-            type="button"
-            onClick={() => setOpen(true)}
-            className="mt-4 h-11 rounded-full bg-danger px-5 font-bold text-danger-foreground"
-          >
+          <Button variant="destructive-outline" className="mt-4" onClick={() => setOpen(true)}>
             Delete my account and data
-          </button>
+          </Button>
         </>
       ) : (
         <div className="mt-3 flex flex-col gap-3 text-sm">
@@ -56,15 +53,14 @@ export function DeleteAccount() {
             <li>Your profile, places, favorites, want-to-go list, visits, notes and dates are erased.</li>
             <li>Your sign-in account (email and Google link) is deleted.</li>
           </ul>
-          <label htmlFor={inputId} className="font-semibold">
-            Type {CONFIRM_WORD} to confirm
-          </label>
-          <input
+          <Label htmlFor={inputId}>Type {CONFIRM_WORD} to confirm</Label>
+          <Input
             id={inputId}
             value={typed}
             autoComplete="off"
             onChange={(event) => setTyped(event.target.value)}
-            className="h-11 rounded-2xl bg-raised px-4"
+            spellCheck={false}
+            autoCapitalize="characters"
           />
           {deletion.isError && (
             <p role="alert" className="text-danger-text">
@@ -74,25 +70,15 @@ export function DeleteAccount() {
             </p>
           )}
           <div className="flex flex-wrap gap-3">
-            <button
-              type="button"
-              onClick={onConfirm}
-              disabled={!confirmed || deletion.isPending}
-              className="h-11 rounded-full bg-danger px-5 font-bold text-danger-foreground disabled:opacity-50"
-            >
+            <Button variant="destructive" onClick={onConfirm} disabled={!confirmed || deletion.isPending}>
               {deletion.isPending ? "Deleting…" : "Permanently delete everything"}
-            </button>
-            <button
-              type="button"
-              onClick={onCancel}
-              disabled={deletion.isPending}
-              className="h-11 rounded-full px-5 font-bold hover:bg-raised"
-            >
+            </Button>
+            <Button variant="ghost" onClick={onCancel} disabled={deletion.isPending}>
               Cancel
-            </button>
+            </Button>
           </div>
         </div>
       )}
-    </section>
+    </Card>
   );
 }

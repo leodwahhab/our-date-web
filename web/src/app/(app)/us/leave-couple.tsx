@@ -2,6 +2,8 @@
 
 import { useState } from "react";
 import { DownloadMyData } from "@/components/download-my-data";
+import { Button } from "@/components/ui/button";
+import { Card, CardTitle } from "@/components/ui/card";
 import { coupleErrorMessage, useLeaveCouple } from "@/lib/couple";
 
 type LeaveCoupleProps = {
@@ -21,23 +23,17 @@ export function LeaveCouple({ partnerName, onLeft }: LeaveCoupleProps) {
   }
 
   return (
-    <section aria-labelledby="leave-heading" className="rounded-2xl bg-surface p-6">
-      <h2 id="leave-heading" className="text-lg font-bold">
-        Leave our couple
-      </h2>
+    <Card aria-labelledby="leave-heading">
+      <CardTitle id="leave-heading">Leave our couple</CardTitle>
 
       {!open ? (
         <>
           <p className="mt-2 text-sm text-muted">
             You&apos;ll see exactly what happens to whose data before anything changes.
           </p>
-          <button
-            type="button"
-            onClick={() => setOpen(true)}
-            className="mt-4 h-11 rounded-full border border-danger px-5 font-bold text-danger-text"
-          >
+          <Button variant="destructive-outline" className="mt-4" onClick={() => setOpen(true)}>
             Leave our couple
-          </button>
+          </Button>
         </>
       ) : (
         <div className="mt-3 flex flex-col gap-3 text-sm">
@@ -69,10 +65,10 @@ export function LeaveCouple({ partnerName, onLeft }: LeaveCoupleProps) {
             </p>
           )}
 
-          <div className="rounded-2xl bg-raised p-4">
+          <div className="rounded-card bg-raised p-4">
             <p className="font-semibold">Want a copy first?</p>
             <p className="mt-1 text-muted">Download everything that&apos;s yours as a JSON file.</p>
-            <DownloadMyData className="mt-3" />
+            <DownloadMyData className="mt-3" onRaised />
           </div>
 
           {leave.isError && (
@@ -81,25 +77,15 @@ export function LeaveCouple({ partnerName, onLeft }: LeaveCoupleProps) {
             </p>
           )}
           <div className="flex flex-wrap gap-3">
-            <button
-              type="button"
-              onClick={() => leave.mutate()}
-              disabled={leave.isPending}
-              className="h-11 rounded-full bg-danger px-5 font-bold text-danger-foreground disabled:opacity-50"
-            >
+            <Button variant="destructive" onClick={() => leave.mutate()} disabled={leave.isPending}>
               {leave.isPending ? "Leaving…" : "Yes, leave our couple"}
-            </button>
-            <button
-              type="button"
-              onClick={onCancel}
-              disabled={leave.isPending}
-              className="h-11 rounded-full px-5 font-bold hover:bg-raised"
-            >
+            </Button>
+            <Button variant="ghost" onClick={onCancel} disabled={leave.isPending}>
               Cancel
-            </button>
+            </Button>
           </div>
         </div>
       )}
-    </section>
+    </Card>
   );
 }

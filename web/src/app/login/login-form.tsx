@@ -4,6 +4,8 @@ import { useSearchParams } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import { sendMagicLink, signInWithGoogle } from "@/lib/auth/actions";
 import { safeNextPath } from "@/lib/auth/paths";
+import { Button } from "@/components/ui/button";
+import { Input, Label } from "@/components/ui/input";
 
 type Status =
   | { kind: "idle" }
@@ -53,20 +55,16 @@ export function LoginForm() {
 
   if (status.kind === "sent") {
     return (
-      <div role="status" className="rounded-2xl bg-surface p-6 text-center">
-        <h2 className="text-lg font-bold">Check your email</h2>
+      <div role="status" className="rounded-card bg-surface p-6 text-center shadow-soft">
+        <h2 className="text-lg font-extrabold">Check your email</h2>
         <p className="mt-2 text-muted">
           We sent a sign-in link to{" "}
           <span className="font-semibold text-foreground">{status.email}</span>.
           Open it on this device to continue.
         </p>
-        <button
-          type="button"
-          className="mt-4 text-sm font-semibold text-highlight underline-offset-4 hover:underline"
-          onClick={() => setStatus({ kind: "idle" })}
-        >
+        <Button variant="link" className="mt-4" onClick={() => setStatus({ kind: "idle" })}>
           Use a different email
-        </button>
+        </Button>
       </div>
     );
   }
@@ -74,19 +72,14 @@ export function LoginForm() {
   return (
     <div className="flex flex-col gap-6">
       {searchParams.get("deleted") && (
-        <p role="status" className="rounded-2xl bg-surface p-4 text-center text-sm">
+        <p role="status" className="rounded-card bg-surface p-4 text-center text-sm shadow-soft">
           Your account and data were deleted.
         </p>
       )}
-      <button
-        type="button"
-        onClick={onGoogle}
-        disabled={busy}
-        className="flex h-12 items-center justify-center gap-3 rounded-full bg-foreground px-6 font-bold text-background transition-opacity duration-200 hover:opacity-90 disabled:opacity-60"
-      >
+      <Button variant="light" size="lg" onClick={onGoogle} disabled={busy} className="gap-3">
         <GoogleIcon />
         Continue with Google
-      </button>
+      </Button>
 
       <div className="flex items-center gap-3 text-sm text-muted" aria-hidden="true">
         <span className="h-px flex-1 bg-raised" />
@@ -95,10 +88,8 @@ export function LoginForm() {
       </div>
 
       <form onSubmit={onEmail} className="flex flex-col gap-3">
-        <label htmlFor="email" className="text-sm font-semibold">
-          Email
-        </label>
-        <input
+        <Label htmlFor="email">Email</Label>
+        <Input
           id="email"
           type="email"
           autoComplete="email"
@@ -106,15 +97,11 @@ export function LoginForm() {
           value={email}
           onChange={(event) => setEmail(event.target.value)}
           placeholder="you@example.com"
-          className="h-12 rounded-2xl bg-surface px-4 text-foreground placeholder:text-muted"
+          className="h-12 bg-surface hover:bg-raised"
         />
-        <button
-          type="submit"
-          disabled={busy}
-          className="h-12 rounded-full bg-brand px-6 font-extrabold text-brand-foreground transition-opacity duration-200 hover:opacity-90 disabled:opacity-60"
-        >
+        <Button type="submit" size="lg" disabled={busy}>
           Email me a sign-in link
-        </button>
+        </Button>
       </form>
 
       {status.kind === "error" && (

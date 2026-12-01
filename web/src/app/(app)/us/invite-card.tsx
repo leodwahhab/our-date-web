@@ -1,6 +1,8 @@
 "use client";
 
 import { useState } from "react";
+import { Button } from "@/components/ui/button";
+import { Card, CardTitle } from "@/components/ui/card";
 import { useCanShare, useOrigin } from "@/lib/browser";
 import {
   coupleErrorMessage,
@@ -50,10 +52,8 @@ export function InviteCard({ invite }: { invite: Invite }) {
   }
 
   return (
-    <section aria-labelledby="invite-heading" className="rounded-2xl bg-surface p-6">
-      <h2 id="invite-heading" className="text-lg font-bold">
-        Invite your partner
-      </h2>
+    <Card aria-labelledby="invite-heading">
+      <CardTitle id="invite-heading">Invite your partner</CardTitle>
 
       {invite.expired ? (
         <p className="mt-2 text-sm text-danger-text">
@@ -68,52 +68,27 @@ export function InviteCard({ invite }: { invite: Invite }) {
           </p>
           <p
             aria-label="Invite code"
-            className="mt-4 rounded-2xl bg-raised py-3 text-center font-mono text-3xl font-extrabold tracking-widest text-highlight"
+            className="mt-4 rounded-card bg-raised py-3 text-center font-mono text-3xl font-extrabold tracking-widest text-highlight"
           >
             {code}
           </p>
           <p className="mt-2 text-center text-sm break-all text-muted">{link}</p>
           <div className="mt-4 flex flex-wrap gap-3">
-            {canShare && (
-              <button
-                type="button"
-                onClick={share}
-                className="h-11 rounded-full bg-brand px-5 font-extrabold text-brand-foreground"
-              >
-                Share invite
-              </button>
-            )}
-            <button
-              type="button"
-              onClick={() => copy(link, "Link")}
-              className={
-                canShare
-                  ? "h-11 rounded-full bg-raised px-5 font-bold"
-                  : "h-11 rounded-full bg-brand px-5 font-extrabold text-brand-foreground"
-              }
-            >
+            {canShare && <Button onClick={share}>Share invite</Button>}
+            <Button variant={canShare ? "secondary" : "primary"} onClick={() => copy(link, "Link")}>
               Copy link
-            </button>
-            <button
-              type="button"
-              onClick={() => copy(invite.code, "Code")}
-              className="h-11 rounded-full bg-raised px-5 font-bold"
-            >
+            </Button>
+            <Button variant="secondary" onClick={() => copy(invite.code, "Code")}>
               Copy code
-            </button>
+            </Button>
           </div>
         </>
       )}
 
       <div className="mt-4">
-        <button
-          type="button"
-          onClick={onRegenerate}
-          disabled={regenerate.isPending}
-          className="text-sm font-semibold text-highlight underline-offset-4 hover:underline disabled:opacity-50"
-        >
+        <Button variant="link" onClick={onRegenerate} disabled={regenerate.isPending}>
           {regenerate.isPending ? "Making a new code…" : "Make a new code"}
-        </button>
+        </Button>
         {!invite.expired && (
           <span className="ml-2 text-sm text-muted">(the current one stops working)</span>
         )}
@@ -128,6 +103,6 @@ export function InviteCard({ invite }: { invite: Invite }) {
           status
         )}
       </p>
-    </section>
+    </Card>
   );
 }

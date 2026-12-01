@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
+import { LoadingState } from "@/components/ui/states";
 import { JoinInvite } from "./join-invite";
 
 export const metadata: Metadata = { title: "Join your partner · OurDate" };
@@ -22,5 +23,5 @@ export default function JoinWithCodePage({ params }: PageProps<"/join/[code]">) 
 }
 
 function JoinSkeleton() {
-  return <div aria-label="Checking the invite" className="h-48 animate-pulse rounded-2xl bg-surface" />;
+  return <LoadingState label="Checking the invite" height="h-64" />;
 }

@@ -118,7 +118,7 @@ export function BottomSheet({ label, snap, onSnapChange, onClose, children }: Bo
           onClick={(e) => {
             if (e.detail === 0) onSnapChange(snap === "full" ? "half" : ORDER[ORDER.indexOf(snap) + 1]);
           }}
-          className="flex h-8 flex-1 touch-none items-center justify-center"
+          className="flex h-8 flex-1 touch-none items-center justify-center rounded-full"
         >
           <span className="h-1.5 w-10 rounded-full bg-raised-hover" />
         </button>

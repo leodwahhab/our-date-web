@@ -6,35 +6,37 @@ import { Avatar } from "@/components/avatar";
 import { signOut } from "@/lib/auth/actions";
 import { LOGIN_PATH } from "@/lib/auth/paths";
 import { useMe, useUpdateDisplayName, type Me } from "@/lib/me";
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { Input, Label } from "@/components/ui/input";
+import { ErrorState, LoadingState } from "@/components/ui/states";
 
 export function Profile() {
   const { data: me, isPending, isError, refetch } = useMe();
 
   if (isPending) {
-    return <div aria-label="Loading your profile" className="h-40 animate-pulse rounded-2xl bg-surface" />;
+    return <LoadingState label="Loading your profile" height="h-56" />;
   }
   if (isError) {
     return (
-      <div role="alert" className="rounded-2xl bg-surface p-6">
-        <p>We couldn&apos;t load your profile.</p>
-        <button
-          type="button"
-          onClick={() => refetch()}
-          className="mt-3 font-semibold text-highlight underline-offset-4 hover:underline"
-        >
-          Try again
-        </button>
-      </div>
+      <ErrorState
+        title="We couldn't load your profile."
+        description="Check your connection, then try again."
+        onRetry={() => refetch()}
+      />
     );
   }
 
   return (
     <>
-      <section className="flex flex-col items-center gap-4 rounded-2xl bg-surface p-6">
+      <Card aria-label="Profile" className="flex flex-col items-center gap-4">
         <Avatar name={me.displayName} avatarUrl={me.avatarUrl} size={88} />
-        {me.email && <p className="text-sm text-muted">{me.email}</p>}
+        <div className="text-center">
+          <p className="text-xl font-extrabold">{me.displayName}</p>
+          {me.email && <p className="text-sm text-muted">{me.email}</p>}
+        </div>
         <DisplayNameForm me={me} />
-      </section>
+      </Card>
       <SignOutButton />
     </>
   );
@@ -53,25 +55,19 @@ export function DisplayNameForm({ me }: { me: Me }) {
 
   return (
     <form onSubmit={onSubmit} className="flex w-full flex-col gap-2">
-      <label htmlFor="displayName" className="text-sm font-semibold">
-        Display name
-      </label>
+      <Label htmlFor="displayName">Display name</Label>
       <div className="flex gap-2">
-        <input
+        <Input
           id="displayName"
           value={name}
           maxLength={80}
           required
           onChange={(event) => setName(event.target.value)}
-          className="h-11 min-w-0 flex-1 rounded-2xl bg-raised px-4"
+          className="min-w-0 flex-1"
         />
-        <button
-          type="submit"
-          disabled={!trimmed || unchanged || update.isPending}
-          className="h-11 rounded-full bg-brand px-5 font-extrabold text-brand-foreground disabled:opacity-50"
-        >
+        <Button type="submit" disabled={!trimmed || unchanged || update.isPending}>
           Save
-        </button>
+        </Button>
       </div>
       <p aria-live="polite" className="min-h-5 text-sm">
         {update.isError && <span className="text-danger-text">Couldn&apos;t save. Try again.</span>}
@@ -92,13 +88,8 @@ function SignOutButton() {
   }
 
   return (
-    <button
-      type="button"
-      onClick={onClick}
-      disabled={busy}
-      className="h-11 rounded-full bg-surface font-bold hover:bg-raised disabled:opacity-60"
-    >
-      Sign out
-    </button>
+    <Button variant="secondary" onClick={onClick} disabled={busy} className="bg-surface shadow-soft hover:bg-raised">
+      {busy ? "Signing out…" : "Sign out"}
+    </Button>
   );
 }

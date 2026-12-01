@@ -69,7 +69,7 @@ export function SearchPill({ near, onPick }: SearchPillProps) {
 
   return (
     <div className="pointer-events-auto relative w-full">
-      <div className="flex h-12 items-center gap-2 rounded-full bg-surface pr-1.5 pl-4 shadow-lg shadow-black/40">
+      <div className="flex h-12 items-center gap-2 rounded-full bg-surface pr-1.5 pl-4 shadow-float transition-shadow duration-200 focus-within:shadow-[0_0_0_2px_var(--highlight),0_8px_24px_rgb(0_0_0/0.4)]">
         <Icon name="search" size={20} className="shrink-0 text-muted" />
         <input
           type="search"
@@ -111,7 +111,7 @@ export function SearchPill({ near, onPick }: SearchPillProps) {
           id={listId}
           role="listbox"
           aria-label="Search results"
-          className="absolute inset-x-0 top-14 z-30 max-h-[60vh] overflow-y-auto rounded-2xl bg-surface py-2 shadow-xl shadow-black/50"
+          className="absolute inset-x-0 top-14 z-30 max-h-[60vh] overflow-y-auto rounded-card bg-surface py-2 shadow-float"
         >
           {search.isError && (
             <li role="presentation" className="px-4 py-3 text-sm text-danger-text">

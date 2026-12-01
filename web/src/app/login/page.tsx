@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 import { Logo } from "@/components/logo";
+import { LoadingState } from "@/components/ui/states";
 import { LoginForm } from "./login-form";
 
 export const metadata: Metadata = { title: "Sign in · OurDate" };
@@ -16,7 +17,7 @@ export default function LoginPage() {
         <p className="mt-2 text-muted">Plan dates together on our map.</p>
       </header>
 
-      <Suspense>
+      <Suspense fallback={<LoadingState label="Loading sign-in options" height="h-64" />}>
         <LoginForm />
       </Suspense>
 

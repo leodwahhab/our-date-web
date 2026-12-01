@@ -46,8 +46,8 @@ export function MapLegend({ visible, onToggle, partnerInitials }: MapLegendProps
         aria-expanded={open}
         aria-controls={panelId}
         onClick={() => setOpen((o) => !o)}
-        className={`flex h-11 w-11 items-center justify-center rounded-full shadow-lg shadow-black/40 ${
-          open ? "bg-highlight text-background" : "bg-surface text-foreground hover:bg-raised"
+        className={`flex h-11 w-11 items-center justify-center rounded-full shadow-float ${
+          open ? "bg-highlight text-highlight-foreground" : "bg-surface text-foreground hover:bg-raised"
         }`}
       >
         <Icon name="layers" size={20} />
@@ -57,7 +57,7 @@ export function MapLegend({ visible, onToggle, partnerInitials }: MapLegendProps
           id={panelId}
           role="group"
           aria-label="Legend and layers"
-          className="absolute top-13 right-0 z-30 w-72 rounded-2xl bg-surface p-4 shadow-xl shadow-black/50"
+          className="absolute top-13 right-0 z-30 w-72 rounded-card bg-surface p-4 shadow-float"
         >
           <h2 className="text-sm font-extrabold">On our map</h2>
           <ul className="mt-3 flex flex-col gap-1">
