@@ -33,7 +33,7 @@ describe("PlaceSheetContent", () => {
     expect(screen.getByText("Cafe · Alameda Santos, 1490")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Favorite" })).toHaveAttribute("aria-pressed", "false");
     expect(screen.getByRole("button", { name: /I've been here/ })).toHaveAttribute("aria-expanded", "false");
-    expect(screen.getByRole("button", { name: /Add to a date/ })).toBeDisabled();
+    expect(screen.getByRole("button", { name: /Add to a date/ })).toHaveAttribute("aria-expanded", "false");
     expect(mocks.post).not.toHaveBeenCalled();
     expect(mocks.get).not.toHaveBeenCalled();
   });

@@ -1,5 +1,7 @@
 "use client";
 
+import { useId, useState } from "react";
+import { AddToDatePanel } from "@/components/dates/add-to-date-panel";
 import type { ProviderPlace } from "@/lib/places";
 import { Icon, type IconName } from "./icons";
 
@@ -83,10 +85,22 @@ export function BeenHereAction({
 }
 
 /**
- * "Add to a date". TODO(plan-dates): pick a planned date (or start a new one) and add this
- * place as a stop, using `ensurePlaceId()`.
+ * "Add to a date": opens a panel (a full-width row under the actions) to add this place to a
+ * planned date or start a new date with it (`AddToDatePanel`). The place is created only then.
  */
-// eslint-disable-next-line @typescript-eslint/no-unused-vars
-export function AddToDateAction(_context: PlaceActionContext) {
-  return <ActionButton icon="calendar" label="Add to a date" disabled hint="Coming soon" />;
+export function AddToDateAction(context: PlaceActionContext) {
+  const [open, setOpen] = useState(false);
+  const panelId = useId();
+  return (
+    <>
+      <ActionButton
+        icon="calendar"
+        label="Add to a date"
+        expanded={open}
+        controls={open ? panelId : undefined}
+        onClick={() => setOpen((o) => !o)}
+      />
+      {open && <AddToDatePanel {...context} id={panelId} />}
+    </>
+  );
 }

@@ -26,6 +26,7 @@ import {
   type PlaceCategory,
   type ProviderPlace,
 } from "@/lib/places";
+import { plannedMarkerInputs, useDates } from "@/lib/dates";
 import { useVisits, visitMarkerInputs } from "@/lib/visits";
 import { Welcome } from "./welcome";
 
@@ -73,9 +74,12 @@ export function MapHome() {
 
   const markers = useMarkers();
   const visits = useVisits();
-  // Visited (and, with the dates plan, planned) places. TODO(plan-dates): append the planned
-  // date stops ({ place, planned: true }); the precedence rules pick each marker.
-  const extras = useMemo(() => visitMarkerInputs(visits.data ?? []), [visits.data]);
+  const dates = useDates();
+  // Visited places and the stops of our planned dates; the precedence rules pick each marker.
+  const extras = useMemo(
+    () => [...visitMarkerInputs(visits.data ?? []), ...plannedMarkerInputs(dates.data ?? [])],
+    [visits.data, dates.data],
+  );
   const tooLarge = viewport !== null && isAreaTooLarge(viewport.box);
   const pois = usePois(category && !tooLarge ? (viewport?.box ?? null) : null, category);
   const poiList = Array.isArray(pois.data) ? pois.data : [];

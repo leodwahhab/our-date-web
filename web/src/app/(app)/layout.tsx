@@ -11,6 +11,9 @@ export default function AppLayout({ children }: LayoutProps<"/">) {
           Our<span className="text-brand">Date</span>
         </Link>
         <nav aria-label="Main" className="flex items-center gap-2">
+          <Link href="/dates" className="rounded-full px-3 py-2 font-semibold hover:bg-surface">
+            Dates
+          </Link>
           <Link href="/us" className="rounded-full px-3 py-2 font-semibold hover:bg-surface">
             Us
           </Link>

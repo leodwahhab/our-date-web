@@ -80,6 +80,30 @@ describe("MapHome", () => {
     );
   });
 
+  it("draws the stops of our planned dates as planned markers (planned beats favorite)", async () => {
+    const park = { id: "p2", provider: "osm", providerId: "N2", name: "Parque", lat: -23.58, lon: -46.66, category: "PARK" };
+    const stops = [marked.place, park].map((place, position) => ({ position, place }));
+    const base = { travelMode: "WALK", shared: true, awaitingConfirmation: false, notes: [], createdAt: "x", updatedAt: "x" };
+    const fallback = mocks.get.getMockImplementation()!;
+    mocks.get.mockImplementation((path: string, init?: unknown) =>
+      path === "/api/dates"
+        ? Promise.resolve(
+            ok({
+              dates: [
+                { ...base, id: "d1", title: "Friday", startsAt: "2026-12-04T22:00:00Z", status: "PLANNED", stops },
+                { ...base, id: "d2", title: "Old", startsAt: "2026-11-01T22:00:00Z", status: "CANCELLED", stops: [] },
+              ],
+            }),
+          )
+        : fallback(path, init),
+    );
+    renderWithQuery(<MapHome />);
+
+    await vi.waitFor(() => expect(mocks.props?.features).toHaveLength(2));
+    const kinds = Object.fromEntries(mocks.props!.features.map((f) => [f.name, f.kind]));
+    expect(kinds).toEqual({ "Menta Café": "planned", Parque: "planned" });
+  });
+
   it("loads POIs for the visible area when a chip is on, and hides a layer from the legend", async () => {
     renderWithQuery(<MapHome />);
     await vi.waitFor(() => expect(mocks.props).not.toBeNull());
