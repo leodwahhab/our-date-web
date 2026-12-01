@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { Logo } from "@/components/logo";
 
 export const metadata: Metadata = {
   title: "Privacy policy · OurDate",
@@ -10,8 +11,8 @@ export const metadata: Metadata = {
 export default function PrivacyPage() {
   return (
     <main className="mx-auto w-full max-w-2xl px-4 py-10">
-      <Link href="/" className="text-xl font-extrabold">
-        Our<span className="text-brand">Date</span>
+      <Link href="/" className="inline-block rounded-md" aria-label="OurDate home">
+        <Logo height={36} alt="" />
       </Link>
       <h1 className="mt-6 text-3xl font-extrabold">Privacy policy</h1>
       <p className="mt-2 text-sm text-muted">Last updated: December 2026</p>
