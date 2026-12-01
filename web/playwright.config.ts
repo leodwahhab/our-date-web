@@ -41,6 +41,7 @@ export default defineConfig({
       timeout: 180_000,
       reuseExistingServer: false,
       env: {
+        NEXT_E2E: "1",
         NEXT_PUBLIC_API_URL: E2E_API_URL,
         NEXT_PUBLIC_SUPABASE_URL: `http://127.0.0.1:${FAKE_SUPABASE_PORT}`,
         NEXT_PUBLIC_SUPABASE_ANON_KEY: "e2e-anon-key",
