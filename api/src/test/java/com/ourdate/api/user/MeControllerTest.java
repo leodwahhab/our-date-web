@@ -2,9 +2,11 @@ package com.ourdate.api.user;
 
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.BDDMockito.given;
+import static org.mockito.BDDMockito.willThrow;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -44,6 +46,9 @@ class MeControllerTest {
 
 	@MockitoBean
 	UserService userService;
+
+	@MockitoBean
+	AccountDeletionService accountDeletionService;
 
 	static RequestPostProcessor signedIn() {
 		return jwt().jwt(j -> j.subject(USER_ID.toString()).claim("email", "ana@example.com"));
@@ -87,6 +92,28 @@ class MeControllerTest {
 		mvc.perform(patch("/api/me").with(signedIn()).contentType(MediaType.APPLICATION_JSON)
 				.content("{\"displayName\":\"   \"}"))
 			.andExpect(status().isBadRequest());
+	}
+
+	@Test
+	void deleteMeRequiresAToken() throws Exception {
+		mvc.perform(delete("/api/me")).andExpect(status().isUnauthorized());
+		verify(accountDeletionService, never()).deleteAccount(any());
+	}
+
+	@Test
+	void deleteMeDeletesTheCallersAccount() throws Exception {
+		mvc.perform(delete("/api/me").with(signedIn())).andExpect(status().isNoContent());
+		verify(accountDeletionService).deleteAccount(USER_ID);
+	}
+
+	@Test
+	void deleteMeReportsAFailedAuthAccountDeletion() throws Exception {
+		willThrow(new SupabaseAdminClient.AuthUserDeletionException(USER_ID, new RuntimeException("down")))
+			.given(accountDeletionService).deleteAccount(USER_ID);
+
+		mvc.perform(delete("/api/me").with(signedIn()))
+			.andExpect(status().isBadGateway())
+			.andExpect(jsonPath("$.detail").exists());
 	}
 
 	@Test

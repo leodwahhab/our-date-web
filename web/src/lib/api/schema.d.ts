@@ -15,7 +15,11 @@ export interface paths {
         get: operations["getMe"];
         put?: never;
         post?: never;
-        delete?: never;
+        /**
+         * Delete my account and data
+         * @description Leaves the couple first, then erases the user's data and their sign-in account. Safe to retry.
+         */
+        delete: operations["deleteMe"];
         options?: never;
         head?: never;
         /** Change the signed-in user's display name */
@@ -66,6 +70,31 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["MeResponse"];
                 };
+            };
+        };
+    };
+    deleteMe: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Deleted */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Data erased, but the sign-in account could not be deleted. Retry. */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };

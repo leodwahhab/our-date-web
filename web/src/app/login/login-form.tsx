@@ -73,6 +73,11 @@ export function LoginForm() {
 
   return (
     <div className="flex flex-col gap-6">
+      {searchParams.get("deleted") && (
+        <p role="status" className="rounded-2xl bg-surface p-4 text-center text-sm">
+          Your account and data were deleted.
+        </p>
+      )}
       <button
         type="button"
         onClick={onGoogle}

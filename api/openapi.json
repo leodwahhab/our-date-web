@@ -13,6 +13,20 @@
   } ],
   "paths" : {
     "/api/me" : {
+      "delete" : {
+        "description" : "Leaves the couple first, then erases the user's data and their sign-in account. Safe to retry.",
+        "operationId" : "deleteMe",
+        "responses" : {
+          "204" : {
+            "description" : "Deleted"
+          },
+          "502" : {
+            "description" : "Data erased, but the sign-in account could not be deleted. Retry."
+          }
+        },
+        "summary" : "Delete my account and data",
+        "tags" : [ "me-controller" ]
+      },
       "get" : {
         "operationId" : "getMe",
         "responses" : {

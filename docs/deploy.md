@@ -43,6 +43,8 @@ CI (`.github/workflows/`) runs on path filters: `web.yml` for `web/**`, `api.yml
    | `DATABASE_PASSWORD` | the database password |
    | `SUPABASE_JWKS_URL` | `https://<project-ref>.supabase.co/auth/v1/.well-known/jwks.json` |
    | `SUPABASE_JWT_ISSUER` | `https://<project-ref>.supabase.co/auth/v1` (tokens with another `iss` are rejected) |
+   | `SUPABASE_URL` | `https://<project-ref>.supabase.co` |
+   | `SUPABASE_SERVICE_ROLE_KEY` | the service role / secret key (**Project settings > API keys**). Used only to delete the auth account on "Delete my account". If unset, the API logs a warning and the auth user must be deleted by hand in **Authentication > Users**. Never put it in Vercel. |
    | `CORS_ALLOWED_ORIGINS` | the Vercel production URL, e.g. `https://ourdate.vercel.app` (comma-separated for more) |
 
 3. The health check is `/actuator/health`. Render deploys `main` only after its GitHub checks pass

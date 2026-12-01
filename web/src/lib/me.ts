@@ -2,7 +2,8 @@
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "@/lib/api/client";
-import { unwrap } from "@/lib/api/errors";
+import { expectOk, unwrap } from "@/lib/api/errors";
+import { signOut } from "@/lib/auth/actions";
 import type { components } from "@/lib/api/schema";
 
 export type Me = components["schemas"]["MeResponse"];
@@ -23,5 +24,20 @@ export function useUpdateDisplayName() {
     mutationFn: (displayName: string) =>
       unwrap(api.PATCH("/api/me", { body: { displayName } })),
     onSuccess: (me) => queryClient.setQueryData(meQueryKey, me),
+  });
+}
+
+/**
+ * DELETE /api/me: leaves the couple, erases the user's data and sign-in account, then signs
+ * out in this browser. The caller navigates away on success.
+ */
+export function useDeleteAccount() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async () => {
+      await expectOk(api.DELETE("/api/me"));
+      await signOut();
+      queryClient.clear();
+    },
   });
 }

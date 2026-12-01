@@ -31,6 +31,12 @@ services:
       # https://<project-ref>.supabase.co/auth/v1
       - key: SUPABASE_JWT_ISSUER
         sync: false
+      # https://<project-ref>.supabase.co
+      - key: SUPABASE_URL
+        sync: false
+      # Service role / secret key; only for deleting auth users (DELETE /api/me). Optional.
+      - key: SUPABASE_SERVICE_ROLE_KEY
+        sync: false
       # Comma-separated, e.g. https://ourdate.vercel.app
       - key: CORS_ALLOWED_ORIGINS
         sync: false

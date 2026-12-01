@@ -29,6 +29,10 @@ ourdate:
     # Blank skips the issuer check. Production: https://<project-ref>.supabase.co/auth/v1
     issuer: ${SUPABASE_JWT_ISSUER:}
     audience: ${SUPABASE_JWT_AUDIENCE:authenticated}
+  supabase:
+    # Used only to delete auth accounts (DELETE /api/me). Blank key: skipped with a warning.
+    url: ${SUPABASE_URL:http://127.0.0.1:54321}
+    service-role-key: ${SUPABASE_SERVICE_ROLE_KEY:}
   cors:
     allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:3000}
 

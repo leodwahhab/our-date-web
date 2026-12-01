@@ -68,6 +68,13 @@ describe("LoginForm", () => {
     );
   });
 
+  it("confirms a deleted account", () => {
+    mocks.searchParams = new URLSearchParams("deleted=1");
+    render(<LoginForm />);
+
+    expect(screen.getByRole("status")).toHaveTextContent("Your account and data were deleted.");
+  });
+
   it("explains a failed callback", () => {
     mocks.searchParams = new URLSearchParams("error=callback");
     render(<LoginForm />);
