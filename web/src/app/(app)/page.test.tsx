@@ -2,11 +2,11 @@ import { render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import Home from "./page";
 
-vi.mock("./welcome", () => ({ Welcome: () => null }));
+vi.mock("./map-home", () => ({ MapHome: () => <p>our map</p> }));
 
 describe("Home", () => {
-  it("shows the app name", () => {
+  it("is the map", () => {
     render(<Home />);
-    expect(screen.getByRole("heading", { name: "OurDate" })).toBeInTheDocument();
+    expect(screen.getByText("our map")).toBeInTheDocument();
   });
 });
