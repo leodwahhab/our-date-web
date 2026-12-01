@@ -1,8 +1,13 @@
 "use client";
 
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import {
+  useMutation,
+  useQuery,
+  useQueryClient,
+  type QueryClient,
+} from "@tanstack/react-query";
 import { api } from "@/lib/api/client";
-import { problemCode, unwrap } from "@/lib/api/errors";
+import { expectOk, problemCode, unwrap } from "@/lib/api/errors";
 import type { components } from "@/lib/api/schema";
 
 export type Couple = components["schemas"]["CoupleResponse"];
@@ -103,6 +108,33 @@ export function useJoinCouple() {
   return useMutation({
     mutationFn: (code: string) =>
       unwrap(api.POST("/api/couple/join", { body: { code } })),
-    onSuccess: (couple) => queryClient.setQueryData(coupleQueryKey, couple),
+    onSuccess: (couple) => {
+      queryClient.setQueryData(coupleQueryKey, couple);
+      void invalidateSharedViews(queryClient);
+    },
+  });
+}
+
+/**
+ * POST /api/couple/leave: ends the couple for both people. Each keeps their own data; the
+ * partner's data disappears from view.
+ */
+export function useLeaveCouple(options: { onLeft?: () => void } = {}) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: () => expectOk(api.POST("/api/couple/leave")),
+    onSuccess: () => {
+      // Before the couple query empties, which unmounts the leave UI.
+      options.onLeft?.();
+      queryClient.setQueryData(coupleQueryKey, null);
+      void invalidateSharedViews(queryClient);
+    },
+  });
+}
+
+/** Partner-dependent data (their places, our dates) lives in other queries: refetch them all. */
+function invalidateSharedViews(queryClient: QueryClient) {
+  return queryClient.invalidateQueries({
+    predicate: (query) => query.queryKey[0] !== coupleQueryKey[0],
   });
 }

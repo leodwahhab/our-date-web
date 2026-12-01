@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useState } from "react";
 import { Avatar } from "@/components/avatar";
 import {
   coupleErrorMessage,
@@ -9,12 +10,14 @@ import {
   type Couple,
 } from "@/lib/couple";
 import { InviteCard } from "./invite-card";
+import { LeaveCouple } from "./leave-couple";
 
 const dateFormat = new Intl.DateTimeFormat(undefined, { dateStyle: "long" });
 
 /** The Us tab: partner, invite, and (when solo) how to start a couple. */
 export function UsView() {
   const { data: couple, isPending, isError, refetch } = useMyCouple();
+  const [justLeft, setJustLeft] = useState(false);
 
   if (isPending) {
     return <div aria-label="Loading our couple" className="h-48 animate-pulse rounded-2xl bg-surface" />;
@@ -33,8 +36,19 @@ export function UsView() {
       </div>
     );
   }
-  if (!couple) return <Solo />;
-  return <Together couple={couple} />;
+  if (!couple) {
+    return (
+      <>
+        {justLeft && (
+          <p role="status" className="rounded-2xl bg-surface p-4 text-sm">
+            You left the couple. Everything that&apos;s yours is still here.
+          </p>
+        )}
+        <Solo />
+      </>
+    );
+  }
+  return <Together couple={couple} onLeft={() => setJustLeft(true)} />;
 }
 
 function Solo() {
@@ -72,7 +86,7 @@ function Solo() {
   );
 }
 
-function Together({ couple }: { couple: Couple }) {
+function Together({ couple, onLeft }: { couple: Couple; onLeft: () => void }) {
   const partner = couple.partner;
 
   return (
@@ -102,6 +116,7 @@ function Together({ couple }: { couple: Couple }) {
         </section>
       )}
       {couple.invite && <InviteCard invite={couple.invite} />}
+      <LeaveCouple partnerName={partner?.displayName} onLeft={onLeft} />
     </>
   );
 }

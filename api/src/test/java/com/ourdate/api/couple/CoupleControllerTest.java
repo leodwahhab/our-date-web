@@ -2,6 +2,7 @@ package com.ourdate.api.couple;
 
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.BDDMockito.given;
+import static org.mockito.BDDMockito.willThrow;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
@@ -178,6 +179,24 @@ class CoupleControllerTest {
 				.content("{\"code\":\"OLDCODE2\"}"))
 			.andExpect(status().isGone())
 			.andExpect(jsonPath("$.code").value("invite_expired"));
+	}
+
+	@Test
+	void leave() throws Exception {
+		mvc.perform(post("/api/couple/leave")).andExpect(status().isUnauthorized());
+		verify(coupleService, never()).leave(any());
+
+		mvc.perform(post("/api/couple/leave").with(ana())).andExpect(status().isNoContent());
+		verify(coupleService).leave(ANA);
+	}
+
+	@Test
+	void leaveWhenSolo() throws Exception {
+		willThrow(CoupleErrors.notInCouple()).given(coupleService).leave(ANA);
+
+		mvc.perform(post("/api/couple/leave").with(ana()))
+			.andExpect(status().isNotFound())
+			.andExpect(jsonPath("$.code").value("not_in_couple"));
 	}
 
 	@Test

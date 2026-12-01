@@ -7,9 +7,12 @@ import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
+import com.ourdate.api.couple.CoupleLeaveListener.CoupleDissolution;
+import com.ourdate.api.couple.CoupleLeaveListener.CoupleDissolution.Reason;
 import com.ourdate.api.couple.CoupleRepository.Couple;
 import com.ourdate.api.couple.CoupleRepository.Invite;
 import com.ourdate.api.couple.CoupleRepository.Member;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -41,10 +44,14 @@ public class CoupleService {
 
 	private final Clock clock;
 
-	public CoupleService(CoupleRepository couples, InviteCodes codes, Clock clock) {
+	private final ObjectProvider<CoupleLeaveListener> leaveListeners;
+
+	public CoupleService(CoupleRepository couples, InviteCodes codes, Clock clock,
+			ObjectProvider<CoupleLeaveListener> leaveListeners) {
 		this.couples = couples;
 		this.codes = codes;
 		this.clock = clock;
+		this.leaveListeners = leaveListeners;
 	}
 
 	@Transactional(readOnly = true)
@@ -114,6 +121,41 @@ public class CoupleService {
 		}
 		this.couples.deleteInviteOfCouple(couple.id());
 		return view(couple, userId);
+	}
+
+	/**
+	 * "Leave our couple". Dissolves the whole couple: both members become solo and the invite stops
+	 * working. Each person keeps their own data; {@link CoupleLeaveListener}s copy couple-owned data
+	 * first.
+	 */
+	@Transactional
+	public void leave(UUID userId) {
+		if (!dissolve(userId, Reason.LEFT)) {
+			throw CoupleErrors.notInCouple();
+		}
+	}
+
+	/** The account-deletion form of {@link #leave}: a solo user has nothing to leave. */
+	@Transactional
+	public void leaveBeforeAccountDeletion(UUID userId) {
+		dissolve(userId, Reason.ACCOUNT_DELETED);
+	}
+
+	/** @return false if the user is not in a couple */
+	private boolean dissolve(UUID userId, Reason reason) {
+		Optional<UUID> coupleId = this.couples.findCoupleIdOf(userId);
+		if (coupleId.isEmpty() || this.couples.lockCouple(coupleId.get()).isEmpty()) {
+			return false;
+		}
+		List<UUID> memberIds = this.couples.findMembers(coupleId.get()).stream().map(Member::userId).toList();
+		if (!memberIds.contains(userId)) {
+			// The partner dissolved the couple while we waited for the lock.
+			return false;
+		}
+		CoupleDissolution dissolution = new CoupleDissolution(coupleId.get(), userId, memberIds, reason);
+		this.leaveListeners.orderedStream().forEach(listener -> listener.beforeCoupleDissolved(dissolution));
+		this.couples.deleteCouple(coupleId.get());
+		return true;
 	}
 
 	private Invite findInvite(String rawCode) {

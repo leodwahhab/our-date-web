@@ -166,6 +166,29 @@
         "tags" : [ "couple-controller" ]
       }
     },
+    "/api/couple/leave" : {
+      "post" : {
+        "description" : "Ends the couple for both members: each keeps their own data and stops seeing the other's. A couple nobody joined is deleted with its invite.",
+        "operationId" : "leaveCouple",
+        "responses" : {
+          "204" : {
+            "description" : "Left; the caller is solo now"
+          },
+          "404" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiProblem"
+                }
+              }
+            },
+            "description" : "not_in_couple"
+          }
+        },
+        "summary" : "Leave our couple",
+        "tags" : [ "couple-controller" ]
+      }
+    },
     "/api/invites/{code}" : {
       "get" : {
         "operationId" : "previewInvite",
@@ -289,6 +312,26 @@
         "summary" : "Change the signed-in user's display name",
         "tags" : [ "me-controller" ]
       }
+    },
+    "/api/me/export" : {
+      "get" : {
+        "description" : "The caller's own data from every feature. Never the partner's.",
+        "operationId" : "exportMyData",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/DataExportResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Download my data as JSON",
+        "tags" : [ "export-controller" ]
+      }
     }
   },
   "components" : {
@@ -340,6 +383,25 @@
           }
         },
         "required" : [ "createdAt", "id" ]
+      },
+      "DataExportResponse" : {
+        "type" : "object",
+        "properties" : {
+          "exportedAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "format" : {
+            "type" : "string",
+            "example" : "ourdate-export/1"
+          },
+          "sections" : {
+            "type" : "object",
+            "additionalProperties" : { },
+            "description" : "One entry per feature: profile, couple, and later places, visits, dates."
+          }
+        },
+        "required" : [ "exportedAt", "format", "sections" ]
       },
       "InvitePreviewResponse" : {
         "type" : "object",

@@ -8,6 +8,7 @@ import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.BDDMockito.given;
 import static org.mockito.BDDMockito.willThrow;
+import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
@@ -20,13 +21,18 @@ import java.time.ZoneOffset;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.stream.Stream;
 
+import com.ourdate.api.couple.CoupleLeaveListener.CoupleDissolution;
+import com.ourdate.api.couple.CoupleLeaveListener.CoupleDissolution.Reason;
 import com.ourdate.api.couple.CoupleRepository.Couple;
 import com.ourdate.api.couple.CoupleRepository.Invite;
 import com.ourdate.api.couple.CoupleRepository.Member;
 import com.ourdate.api.couple.CoupleService.CoupleView;
 import com.ourdate.api.error.ApiException;
 import org.junit.jupiter.api.Test;
+import org.mockito.InOrder;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.dao.DuplicateKeyException;
 
 class CoupleServiceTest {
@@ -49,7 +55,14 @@ class CoupleServiceTest {
 
 	InviteCodes codes = mock();
 
-	CoupleService service = new CoupleService(repo, codes, Clock.fixed(NOW, ZoneOffset.UTC));
+	CoupleLeaveListener dates = mock();
+
+	CoupleLeaveListener visits = mock();
+
+	@SuppressWarnings("unchecked")
+	ObjectProvider<CoupleLeaveListener> leaveListeners = mock(ObjectProvider.class);
+
+	CoupleService service = new CoupleService(repo, codes, Clock.fixed(NOW, ZoneOffset.UTC), leaveListeners);
 
 	Invite invite(Instant expiresAt) {
 		return new Invite("K7M2QX9P", COUPLE, ANA, NOW.minusSeconds(60), expiresAt);
@@ -219,6 +232,79 @@ class CoupleServiceTest {
 		anaHasACoupleWithInvite(invite(NOW.plusSeconds(60)));
 		given(repo.findMembers(COUPLE)).willReturn(List.of(ANA_MEMBER, BRUNO_MEMBER));
 		assertCode(() -> service.regenerateInvite(ANA), CoupleErrors.COUPLE_FULL);
+	}
+
+	@Test
+	void leaveRunsTheListenersThenDeletesTheWholeCouple() {
+		anaHasACoupleWithInvite(invite(NOW.plusSeconds(60)));
+		given(repo.findMembers(COUPLE)).willReturn(List.of(ANA_MEMBER, BRUNO_MEMBER));
+		given(leaveListeners.orderedStream()).willReturn(Stream.of(dates, visits));
+
+		given(repo.findCoupleIdOf(BRUNO)).willReturn(Optional.of(COUPLE));
+
+		service.leave(BRUNO);
+
+		CoupleDissolution expected = new CoupleDissolution(COUPLE, BRUNO, List.of(ANA, BRUNO), Reason.LEFT);
+		InOrder order = inOrder(repo, dates, visits);
+		order.verify(repo).lockCouple(COUPLE);
+		order.verify(dates).beforeCoupleDissolved(expected);
+		order.verify(visits).beforeCoupleDissolved(expected);
+		order.verify(repo).deleteCouple(COUPLE);
+		assertThat(expected.remainingUserId()).contains(ANA);
+	}
+
+	@Test
+	void theSoleMemberLeavingDeletesTheCouple() {
+		anaHasACoupleWithInvite(invite(NOW.plusSeconds(60)));
+		given(leaveListeners.orderedStream()).willReturn(Stream.of(dates));
+
+		service.leave(ANA);
+
+		verify(dates).beforeCoupleDissolved(new CoupleDissolution(COUPLE, ANA, List.of(ANA), Reason.LEFT));
+		verify(repo).deleteCouple(COUPLE);
+	}
+
+	@Test
+	void aFailingListenerStopsTheLeave() {
+		anaHasACoupleWithInvite(invite(NOW.plusSeconds(60)));
+		given(leaveListeners.orderedStream()).willReturn(Stream.of(dates, visits));
+		willThrow(new IllegalStateException("copy failed")).given(dates).beforeCoupleDissolved(any());
+
+		assertThatThrownBy(() -> service.leave(ANA)).isInstanceOf(IllegalStateException.class);
+
+		verify(visits, never()).beforeCoupleDissolved(any());
+		verify(repo, never()).deleteCouple(any());
+	}
+
+	@Test
+	void leaveWhenSoloIsNotInCouple() {
+		given(repo.findCoupleIdOf(BRUNO)).willReturn(Optional.empty());
+
+		assertCode(() -> service.leave(BRUNO), CoupleErrors.NOT_IN_COUPLE);
+	}
+
+	@Test
+	void leaveAfterThePartnerDissolvedTheCoupleIsNotInCouple() {
+		given(repo.findCoupleIdOf(BRUNO)).willReturn(Optional.of(COUPLE));
+		given(repo.lockCouple(COUPLE)).willReturn(Optional.empty());
+
+		assertCode(() -> service.leave(BRUNO), CoupleErrors.NOT_IN_COUPLE);
+		verify(repo, never()).deleteCouple(any());
+	}
+
+	@Test
+	void accountDeletionLeavesWithItsReasonAndIgnoresSoloUsers() {
+		anaHasACoupleWithInvite(invite(NOW.plusSeconds(60)));
+		given(repo.findMembers(COUPLE)).willReturn(List.of(ANA_MEMBER, BRUNO_MEMBER));
+		given(leaveListeners.orderedStream()).willReturn(Stream.of(dates));
+		given(repo.findCoupleIdOf(UUID.fromString("00000000-0000-0000-0000-0000000000ff"))).willReturn(Optional.empty());
+
+		service.leaveBeforeAccountDeletion(ANA);
+		service.leaveBeforeAccountDeletion(UUID.fromString("00000000-0000-0000-0000-0000000000ff"));
+
+		verify(dates).beforeCoupleDissolved(
+				new CoupleDissolution(COUPLE, ANA, List.of(ANA, BRUNO), Reason.ACCOUNT_DELETED));
+		verify(repo, times(1)).deleteCouple(COUPLE);
 	}
 
 	@Test

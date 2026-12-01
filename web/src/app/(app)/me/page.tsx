@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { DownloadMyData } from "@/components/download-my-data";
 import { DeleteAccount } from "./delete-account";
 import { Profile } from "./profile";
 
@@ -25,6 +26,7 @@ export default function MePage() {
         >
           Read the privacy policy
         </Link>
+        <DownloadMyData className="mt-4" />
       </section>
 
       <DeleteAccount />

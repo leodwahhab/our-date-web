@@ -138,4 +138,15 @@ public class CoupleController {
 		return CoupleResponse.of(this.couples.join(user.id(), request.code()), this.clock.instant());
 	}
 
+	@PostMapping("/api/couple/leave")
+	@ResponseStatus(HttpStatus.NO_CONTENT)
+	@Operation(operationId = "leaveCouple", summary = "Leave our couple",
+			description = "Ends the couple for both members: each keeps their own data and stops seeing the "
+					+ "other's. A couple nobody joined is deleted with its invite.")
+	@ApiResponse(responseCode = "204", description = "Left; the caller is solo now")
+	@ApiResponse(responseCode = "404", description = "not_in_couple")
+	public void leave(CurrentUser user) {
+		this.couples.leave(user.id());
+	}
+
 }
