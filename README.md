@@ -38,3 +38,7 @@ cd web && cp .env.example .env.local && npm install && npm run dev   # http://lo
 cd api && ./mvnw verify      # integration tests need Docker (Testcontainers)
 cd web && npm run lint && npm run typecheck && npm test && npm run build
 ```
+
+## Deploy
+
+`main` deploys web to Vercel and the API to Render (`render.yaml`). See [docs/deploy.md](docs/deploy.md) for the one-time setup.
