@@ -21,6 +21,11 @@ CI (`.github/workflows/`) runs on path filters: `web.yml` for `web/**`, `api.yml
 3. **Authentication > URL configuration**: set the Site URL to the Vercel production URL, and add
    `https://*.vercel.app/**` (previews) and `http://localhost:3000/**` to the redirect URLs.
 4. **Project settings > API**: copy the project URL and the anon (publishable) key for Vercel.
+5. **Authentication > Sign In / Providers**: keep **Email** on (magic link; the built-in sender is
+   rate-limited but enough for the MVP) and turn on **Google** with the client from
+   [Google sign-in](#google-sign-in) below.
+6. **Authentication > Emails > Magic Link**: the default template works. The web app passes
+   `/auth/callback` as the redirect, so it must match the redirect URLs from step 3.
 
 ### 2. Render service (API)
 
@@ -60,7 +65,32 @@ calls, add its URL to `CORS_ALLOWED_ORIGINS`.
 
    `NEXT_PUBLIC_*` values are baked in at build time. Redeploy after changing them.
 
-### 4. GitHub
+### 4. Google sign-in
+
+One Google OAuth client serves production. Local dev can use the same client or a separate one.
+
+1. In the [Google Cloud console](https://console.cloud.google.com/), create (or pick) a project.
+2. **APIs & Services > OAuth consent screen**: user type **External**, app name "OurDate", your
+   support email, and the scopes `openid`, `.../auth/userinfo.email`, `.../auth/userinfo.profile`.
+   While the app is in "Testing", only listed test users can sign in. Publish it for everyone.
+3. **APIs & Services > Credentials > Create credentials > OAuth client ID**, type **Web application**:
+   - Authorized JavaScript origins: the Vercel production URL and `http://localhost:3000`.
+   - Authorized redirect URIs (Supabase receives the Google callback, not the web app):
+     - `https://<project-ref>.supabase.co/auth/v1/callback`
+     - `http://127.0.0.1:54321/auth/v1/callback` (local Supabase CLI)
+4. Production: paste the client ID and secret into Supabase **Authentication > Sign In / Providers >
+   Google**.
+5. Local: `cp supabase/.env.example supabase/.env` and fill in
+   `SUPABASE_AUTH_EXTERNAL_GOOGLE_CLIENT_ID` and `SUPABASE_AUTH_EXTERNAL_GOOGLE_SECRET`. `supabase/config.jsonc`
+   reads them with `env()`, so no secret is committed. Restart with `npx supabase stop && npx supabase start`.
+   Without them, the Google button fails locally but the magic link still works: local emails land in
+   Mailpit at http://127.0.0.1:54324.
+
+The flow: the web app calls `signInWithOAuth` (or `signInWithOtp` for the magic link) with
+`redirectTo = <site>/auth/callback`; Supabase handles Google and redirects back with a `code`; the
+callback route exchanges it for a session cookie.
+
+### 5. GitHub
 
 Protect `main` and require the `web` and `api` checks on PRs.
 Since both workflows use path filters, mark them required only if every PR touches both paths, or
