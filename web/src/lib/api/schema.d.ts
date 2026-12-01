@@ -274,6 +274,42 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/visits": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** My visits and my partner's joint visits, newest first */
+        get: operations["listVisits"];
+        put?: never;
+        /** Log a visit ("I've been here") */
+        post: operations["createVisit"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/visits/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Edit my visit (date, with partner, rating, note) */
+        put: operations["updateVisit"];
+        post?: never;
+        /** Delete my visit */
+        delete: operations["deleteVisit"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -297,6 +333,20 @@ export interface components {
             invite?: components["schemas"]["InviteResponse"];
             /** @description The other member. Absent until someone joins. */
             partner?: components["schemas"]["PartnerResponse"];
+        };
+        CreateVisitRequest: {
+            note?: string;
+            /** Format: uuid */
+            placeId: string;
+            /** Format: int32 */
+            rating?: number;
+            /**
+             * @description When it happened, as precisely as remembered: a year (2024), a month (2024-03) or a day (2024-03-15). Absent: we don't remember.
+             * @example 2024-03
+             */
+            visitedOn?: string;
+            /** @description We went together. Needs a partner in the couple. */
+            withPartner: boolean;
         };
         DataExportResponse: {
             /** Format: date-time */
@@ -468,6 +518,52 @@ export interface components {
             provider: string;
             /** @example N2576273169 */
             providerId: string;
+        };
+        /** @description A visit's editable fields. Omitted optional fields are cleared. */
+        VisitFields: {
+            note?: string;
+            /** Format: int32 */
+            rating?: number;
+            /**
+             * @description When it happened, as precisely as remembered: a year (2024), a month (2024-03) or a day (2024-03-15). Absent: we don't remember.
+             * @example 2024-03
+             */
+            visitedOn?: string;
+            /** @description We went together. Needs a partner in the couple. */
+            withPartner: boolean;
+        };
+        VisitListResponse: {
+            visits: components["schemas"]["VisitResponse"][];
+        };
+        VisitOwnerResponse: {
+            /** @description Profile photo. Absent: show initials. */
+            avatarUrl?: string;
+            displayName: string;
+            /** Format: uuid */
+            id: string;
+        };
+        /** @description A visit the caller may see */
+        VisitResponse: {
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: uuid */
+            id: string;
+            /** @description Made together with the caller's current couple: visible to both partners. False for solo visits and for visits made with an ex-partner. */
+            joint: boolean;
+            /** @description The caller logged it (and can edit or delete it) */
+            mine: boolean;
+            /** @description Couple-private: the partner sees it on joint visits */
+            note?: string;
+            owner: components["schemas"]["VisitOwnerResponse"];
+            place: components["schemas"]["PlaceResponse"];
+            /** Format: int32 */
+            rating?: number;
+            /** Format: date-time */
+            updatedAt: string;
+            /** @description When it happened, as precisely as remembered: a year (2024), a month (2024-03) or a day (2024-03-15). Absent: we don't remember. */
+            visitedOn?: string;
+            /** @description The owner said they went with their partner */
+            withPartner: boolean;
         };
     };
     responses: never;
@@ -1075,6 +1171,180 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["RouteModesResponse"];
+                };
+            };
+        };
+    };
+    listVisits: {
+        parameters: {
+            query?: {
+                /** @description Only visits at this place */
+                placeId?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Visits the caller may see */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VisitListResponse"];
+                };
+            };
+        };
+    };
+    createVisit: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateVisitRequest"];
+            };
+        };
+        responses: {
+            /** @description The visit */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VisitResponse"];
+                };
+            };
+            /** @description invalid_visit_date, visit_date_in_future, or a bad field (rating outside 1-5, note over 2000 characters) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiProblem"];
+                };
+            };
+            /** @description place_not_found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiProblem"];
+                };
+            };
+            /** @description partner_required (withPartner while solo) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiProblem"];
+                };
+            };
+        };
+    };
+    updateVisit: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VisitFields"];
+            };
+        };
+        responses: {
+            /** @description The updated visit */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VisitResponse"];
+                };
+            };
+            /** @description invalid_visit_date, visit_date_in_future, or a bad field */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiProblem"];
+                };
+            };
+            /** @description not_visit_owner (my partner's joint visit) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiProblem"];
+                };
+            };
+            /** @description visit_not_found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiProblem"];
+                };
+            };
+            /** @description partner_required */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiProblem"];
+                };
+            };
+        };
+    };
+    deleteVisit: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Deleted */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description not_visit_owner (my partner's joint visit) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiProblem"];
+                };
+            };
+            /** @description visit_not_found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiProblem"];
                 };
             };
         };
