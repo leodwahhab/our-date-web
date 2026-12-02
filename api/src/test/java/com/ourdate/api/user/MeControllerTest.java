@@ -2,7 +2,6 @@ package com.ourdate.api.user;
 
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.BDDMockito.given;
-import static org.mockito.BDDMockito.willThrow;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
@@ -42,7 +41,7 @@ class MeControllerTest {
 	JwtDecoder jwtDecoder;
 
 	@MockitoBean
-	UserProvisioner userProvisioner;
+	ActiveUserCheck activeUserCheck;
 
 	@MockitoBean
 	UserService userService;
@@ -57,11 +56,11 @@ class MeControllerTest {
 	@Test
 	void getMeRequiresAToken() throws Exception {
 		mvc.perform(get("/api/me")).andExpect(status().isUnauthorized());
-		verify(userProvisioner, never()).ensureProvisioned(any());
+		verify(activeUserCheck, never()).requireActive(any());
 	}
 
 	@Test
-	void getMeProvisionsAndReturnsTheProfile() throws Exception {
+	void getMeChecksTheAccountAndReturnsTheProfile() throws Exception {
 		given(userService.get(USER_ID))
 			.willReturn(new AppUser(USER_ID, "Ana Lima", "https://lh3.googleusercontent.com/a/x", CREATED_AT));
 
@@ -72,7 +71,7 @@ class MeControllerTest {
 			.andExpect(jsonPath("$.avatarUrl").value("https://lh3.googleusercontent.com/a/x"))
 			.andExpect(jsonPath("$.email").value("ana@example.com"));
 
-		verify(userProvisioner).ensureProvisioned(any());
+		verify(activeUserCheck).requireActive(any());
 	}
 
 	@Test
@@ -104,16 +103,6 @@ class MeControllerTest {
 	void deleteMeDeletesTheCallersAccount() throws Exception {
 		mvc.perform(delete("/api/me").with(signedIn())).andExpect(status().isNoContent());
 		verify(accountDeletionService).deleteAccount(USER_ID);
-	}
-
-	@Test
-	void deleteMeReportsAFailedAuthAccountDeletion() throws Exception {
-		willThrow(new SupabaseAdminClient.AuthUserDeletionException(USER_ID, new RuntimeException("down")))
-			.given(accountDeletionService).deleteAccount(USER_ID);
-
-		mvc.perform(delete("/api/me").with(signedIn()))
-			.andExpect(status().isBadGateway())
-			.andExpect(jsonPath("$.detail").exists());
 	}
 
 	@Test

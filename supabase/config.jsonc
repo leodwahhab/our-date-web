@@ -190,7 +190,7 @@
     // The public URL that Auth serves on. Defaults to the API external URL with `/auth/v1` appended.
     // "external_url": "",
     // A list of *exact* URLs that auth providers are permitted to redirect to post authentication.
-    // OurDate: the web app finishes every sign-in (OAuth and magic link) at /auth/callback.
+    // OurDate: password sign-in needs no redirects; these only matter for auth emails.
     "additional_redirect_urls": ["http://localhost:3000/**", "http://127.0.0.1:3000/**"],
     // How long tokens are valid for, in seconds. Defaults to 3600 (1 hour), maximum 604,800 (1 week).
     "jwt_expiry": 3600,
@@ -380,16 +380,14 @@
     // `discord`, `facebook`, `github`, `gitlab`, `google`, `keycloak`, `linkedin_oidc`, `notion`, `twitch`,
     // `twitter`, `x`, `slack_oidc`, `spotify`, `workos`, `zoom`.
     "external": {
-      // OurDate: Google sign-in. Credentials come from supabase/.env (gitignored; see
-      // supabase/.env.example and docs/deploy.md). Never commit real values here.
+      // OurDate: off for now; sign-in is email + password only.
       "google": {
-        "enabled": true,
-        "client_id": "env(SUPABASE_AUTH_EXTERNAL_GOOGLE_CLIENT_ID)",
-        "secret": "env(SUPABASE_AUTH_EXTERNAL_GOOGLE_SECRET)",
+        "enabled": false,
+        "client_id": "",
+        "secret": "",
         "redirect_uri": "",
         "url": "",
-        // Required for local sign in with Google auth.
-        "skip_nonce_check": true,
+        "skip_nonce_check": false,
         "email_optional": false
       },
       "apple": {

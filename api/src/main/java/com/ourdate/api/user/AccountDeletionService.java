@@ -10,14 +10,11 @@ import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
 
 /**
- * "Delete my account and data". In order:
- * <ol>
- * <li>In one transaction: every {@link UserDeletionListener} (couples leaves the couple first),
- * then the {@code app_user} row. Tables referencing {@code app_user(id)} with
- * {@code ON DELETE CASCADE} go with it. Any failure rolls all of it back.</li>
- * <li>After commit: the Supabase auth account (email, Google identity), if the service role key
- * is configured. Retrying the request is safe if this step fails.</li>
- * </ol>
+ * "Delete my account and data", in one transaction: every {@link UserDeletionListener} (couples
+ * leaves the couple first), then the {@code app_user} row. Tables referencing {@code app_user(id)}
+ * with {@code ON DELETE CASCADE} go with it, including the sign-in credential
+ * ({@code user_credential}). Any failure rolls all of it back. Access tokens already issued stop
+ * working because {@link ActiveUserFilter} rejects tokens of deleted accounts.
  */
 @Service
 public class AccountDeletionService {
@@ -30,14 +27,11 @@ public class AccountDeletionService {
 
 	private final TransactionTemplate transaction;
 
-	private final SupabaseAdminClient supabaseAdmin;
-
 	public AccountDeletionService(AppUserRepository users, ObjectProvider<UserDeletionListener> listeners,
-			PlatformTransactionManager transactionManager, SupabaseAdminClient supabaseAdmin) {
+			PlatformTransactionManager transactionManager) {
 		this.users = users;
 		this.listeners = listeners;
 		this.transaction = new TransactionTemplate(transactionManager);
-		this.supabaseAdmin = supabaseAdmin;
 	}
 
 	public void deleteAccount(UUID userId) {
@@ -45,8 +39,7 @@ public class AccountDeletionService {
 			this.listeners.orderedStream().forEach(listener -> listener.beforeUserDeleted(userId));
 			this.users.deleteRowById(userId);
 		});
-		log.info("Deleted the data of user {}", userId);
-		this.supabaseAdmin.deleteAuthUser(userId);
+		log.info("Deleted the account and data of user {}", userId);
 	}
 
 }

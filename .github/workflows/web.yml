@@ -52,8 +52,8 @@ jobs:
       - run: npm test
       - run: npm run build
 
-  # Playwright smoke test (sign in, create our couple, plan a date). No backend: the API and
-  # Supabase are mocked (see web/e2e/). Kept out of `check` so a browser hiccup never blocks it.
+  # Playwright smoke test (sign in, create our couple, plan a date). No backend: the API is
+  # mocked (see web/e2e/). Kept out of `check` so a browser hiccup never blocks it.
   e2e:
     runs-on: ubuntu-latest
     timeout-minutes: 15

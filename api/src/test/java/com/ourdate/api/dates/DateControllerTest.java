@@ -31,7 +31,7 @@ import com.ourdate.api.dates.DateService.DateView;
 import com.ourdate.api.dates.DateService.When;
 import com.ourdate.api.places.provider.PlaceCategory;
 import com.ourdate.api.places.provider.TravelMode;
-import com.ourdate.api.user.UserProvisioner;
+import com.ourdate.api.user.ActiveUserCheck;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
@@ -69,7 +69,7 @@ class DateControllerTest {
 	JwtDecoder jwtDecoder;
 
 	@MockitoBean
-	UserProvisioner userProvisioner;
+	ActiveUserCheck activeUserCheck;
 
 	@MockitoBean
 	DateService dates;

@@ -9,8 +9,8 @@ import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 
 /**
- * A person using OurDate. The id is the Supabase {@code auth.users} id (the JWT {@code sub}).
- * Rows are created by {@link UserProvisioner}, never by JPA inserts.
+ * A person using OurDate. The id is also the access token's {@code sub}.
+ * Rows are created at sign-up ({@code AuthService}), never by JPA inserts.
  */
 @Entity
 @Table(name = "app_user")

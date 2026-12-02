@@ -30,7 +30,19 @@ function bearerAuth(getAccessToken: AccessTokenProvider): Middleware {
       if (token) request.headers.set("Authorization", `Bearer ${token}`);
       return request;
     },
+    onResponse({ request, response }) {
+      // The API refused our token (expired, or the account is gone): the session is over.
+      if (response.status === 401 && request.headers.has("Authorization")) unauthorizedHandler?.();
+      return response;
+    },
   };
+}
+
+let unauthorizedHandler: (() => void) | null = null;
+
+/** Called when the API rejects the bearer token. AuthGate signs the user out. */
+export function setUnauthorizedHandler(handler: (() => void) | null) {
+  unauthorizedHandler = handler;
 }
 
 export function createApiClient(options: ApiClientOptions = {}) {
@@ -45,7 +57,7 @@ export function createApiClient(options: ApiClientOptions = {}) {
 let accessTokenProvider: AccessTokenProvider | null = null;
 
 /**
- * Hook for auth: set once the session is known (e.g. from Supabase) so the shared
+ * Hook for auth: set once the session is known (see src/lib/auth/session.ts) so the shared
  * `api` client sends `Authorization: Bearer <token>`. Pass `null` on sign-out.
  */
 export function setAccessTokenProvider(provider: AccessTokenProvider | null) {

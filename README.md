@@ -8,7 +8,7 @@ A web app for couples to plan dates on a shared map.
 |---|---|
 | `web/` | Next.js app (TypeScript, Tailwind) |
 | `api/` | Spring Boot API (Java 25, Maven) |
-| `supabase/` | Local Supabase config (Auth + Postgres) |
+| `supabase/` | Optional local Supabase stack (only its Postgres is used) |
 | `docs/` | Product and technical plans (`plan-*.md`) |
 | `docker-compose.yml` | Local Postgres (and optionally the API) |
 
@@ -16,14 +16,13 @@ A web app for couples to plan dates on a shared map.
 
 - Node 22+
 - JDK 25
-- Docker (for local Supabase and API integration tests)
+- Docker (for local Postgres and API integration tests)
 
 ## Local development
 
 ```bash
-# Database + auth
-npx supabase start          # Postgres on 54322, Auth on 54321
-# or, without auth: docker compose up db
+# Database (Postgres on 54322). Sign-in is handled by the API.
+docker compose up db        # or: npx supabase start
 
 # API
 cd api && ./mvnw spring-boot:run      # http://localhost:8080

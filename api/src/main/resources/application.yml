@@ -24,15 +24,12 @@ management:
 
 ourdate:
   auth:
-    # Supabase access tokens (see SecurityConfig). Local defaults match `npx supabase start`.
-    jwk-set-uri: ${SUPABASE_JWKS_URL:http://127.0.0.1:54321/auth/v1/.well-known/jwks.json}
-    # Blank skips the issuer check. Production: https://<project-ref>.supabase.co/auth/v1
-    issuer: ${SUPABASE_JWT_ISSUER:}
-    audience: ${SUPABASE_JWT_AUDIENCE:authenticated}
-  supabase:
-    # Used only to delete auth accounts (DELETE /api/me). Blank key: skipped with a warning.
-    url: ${SUPABASE_URL:http://127.0.0.1:54321}
-    service-role-key: ${SUPABASE_SERVICE_ROLE_KEY:}
+    # The API signs its own access tokens (HS256, see SecurityConfig). At least 32 bytes.
+    # Blank: a random key per process (local dev only; every restart signs everyone out).
+    jwt-secret: ${AUTH_JWT_SECRET:}
+    issuer: ourdate-api
+    # No refresh tokens: after this, the user signs in again.
+    token-ttl: ${AUTH_TOKEN_TTL:30d}
   cors:
     allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:3000}
   places:

@@ -32,11 +32,11 @@ export default function PrivacyPage() {
           <h2>What we store</h2>
           <ul>
             <li>
-              Your profile: a display name and, if you sign in with Google, your Google profile photo.
+              Your profile: a display name.
             </li>
             <li>
-              Your sign-in account: your email address, kept by our authentication provider so you can
-              sign in.
+              Your sign-in account: your email address and a one-way hash of your password (never the
+              password itself), so you can sign in.
             </li>
             <li>
               What you add: places you favorite or want to go to, visits with their ratings and notes,
@@ -78,9 +78,8 @@ export default function PrivacyPage() {
         <section>
           <h2>Services we rely on</h2>
           <ul>
-            <li>Supabase: sign-in and our database.</li>
+            <li>Supabase: hosting for our database (including your sign-in email and password hash).</li>
             <li>Vercel and Render: hosting for the website and the API.</li>
-            <li>Google: only if you choose to sign in with Google.</li>
             <li>OpenStreetMap-based map tiles: your browser downloads map images from the tile provider.</li>
           </ul>
         </section>

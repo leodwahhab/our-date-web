@@ -1,7 +1,6 @@
 package com.ourdate.api.dates;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -13,10 +12,10 @@ import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.Arrays;
 import java.util.List;
-import java.util.Map;
 import java.util.UUID;
 
 import com.jayway.jsonpath.JsonPath;
+import com.ourdate.api.TestUsers;
 import com.ourdate.api.TestcontainersConfiguration;
 import com.ourdate.api.places.provider.PlaceDetailsProvider;
 import org.junit.jupiter.api.Test;
@@ -52,7 +51,7 @@ class DatesIntegrationTest {
 	record Person(UUID id, String name) {
 
 		RequestPostProcessor token() {
-			return jwt().jwt(j -> j.subject(this.id.toString()).claim("user_metadata", Map.of("full_name", this.name)));
+			return TestUsers.signedIn(this.id, this.name);
 		}
 
 	}

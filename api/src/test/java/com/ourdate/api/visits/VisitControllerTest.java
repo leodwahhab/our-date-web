@@ -22,7 +22,7 @@ import java.util.UUID;
 import com.ourdate.api.config.CorsConfig;
 import com.ourdate.api.config.SecurityConfig;
 import com.ourdate.api.places.provider.PlaceCategory;
-import com.ourdate.api.user.UserProvisioner;
+import com.ourdate.api.user.ActiveUserCheck;
 import com.ourdate.api.visits.VisitRepository.Owner;
 import com.ourdate.api.visits.VisitRepository.VisibleVisit;
 import com.ourdate.api.visits.VisitRepository.Visit;
@@ -62,7 +62,7 @@ class VisitControllerTest {
 	JwtDecoder jwtDecoder;
 
 	@MockitoBean
-	UserProvisioner userProvisioner;
+	ActiveUserCheck activeUserCheck;
 
 	@MockitoBean
 	VisitService visits;
