@@ -84,18 +84,12 @@ jobs:
 
   # Production: a static export of web/ on GitHub Pages, after the checks pass on main.
   # One-time setup: Settings > Pages > Source: GitHub Actions, plus the repo variables below
-  # (docs/deploy.md).
-  deploy:
+  # (docs/deploy.md). Build and deploy are separate jobs, as in GitHub's examples: deploy-pages
+  # in the same job as the upload can look for the artifact before it is listed.
+  pages-build:
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     needs: check
     runs-on: ubuntu-latest
-    permissions:
-      contents: read
-      pages: write
-      id-token: write
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - uses: actions/checkout@v5
 
@@ -129,5 +123,16 @@ jobs:
         with:
           path: web/out
 
+  deploy:
+    needs: pages-build
+    runs-on: ubuntu-latest
+    permissions:
+      actions: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
       - id: deployment
         uses: actions/deploy-pages@v5
