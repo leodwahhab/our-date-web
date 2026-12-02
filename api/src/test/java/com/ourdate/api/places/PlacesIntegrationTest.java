@@ -15,12 +15,12 @@ import java.util.Optional;
 import java.util.UUID;
 
 import com.jayway.jsonpath.JsonPath;
+import com.ourdate.api.places.provider.osm.OverpassPoiProvider;
 import com.ourdate.api.TestUsers;
 import com.ourdate.api.TestcontainersConfiguration;
 import com.ourdate.api.places.provider.LatLon;
 import com.ourdate.api.places.provider.PlaceCategory;
 import com.ourdate.api.places.provider.PlaceDetails;
-import com.ourdate.api.places.provider.PlaceDetailsProvider;
 import com.ourdate.api.places.provider.PlaceRef;
 import com.ourdate.api.places.provider.ProviderPlace;
 import org.junit.jupiter.api.BeforeEach;
@@ -55,7 +55,7 @@ class PlacesIntegrationTest {
 
 	/** No network in tests: the details lookup answers "unknown" unless a test says otherwise. */
 	@MockitoBean
-	PlaceDetailsProvider detailsProvider;
+	OverpassPoiProvider detailsProvider;
 
 	record Person(UUID id, String name) {
 
