@@ -1,7 +1,7 @@
-// The static export writes route prefetch data in nested folders
+// On Windows, the static export writes route prefetch data in nested folders
 // (`privacy/__next.privacy/__PAGE__.txt`), but the client router asks for the flat name
-// (`privacy/__next.privacy.__PAGE__.txt`), which only Next's own server maps back. GitHub Pages
-// serves files as they are, so we also write each one under its flat name. Without this,
+// (`privacy/__next.privacy.__PAGE__.txt`). On Linux (CI, the Pages deploy) the names are already
+// flat and this copies nothing. It keeps a local Windows build of out/ servable as-is: without it,
 // navigation still works but every prefetch 404s and falls back to a slower load.
 import { copyFile, readdir } from "node:fs/promises";
 import { join, relative, sep } from "node:path";

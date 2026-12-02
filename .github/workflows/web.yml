@@ -106,7 +106,7 @@ jobs:
           cache-dependency-path: web/package-lock.json
 
       - id: pages
-        uses: actions/configure-pages@v5
+        uses: actions/configure-pages@v6
 
       - run: npm ci
 
@@ -125,9 +125,9 @@ jobs:
           NEXT_PUBLIC_DEFAULT_CENTER: ${{ vars.NEXT_PUBLIC_DEFAULT_CENTER }}
           NEXT_PUBLIC_MAP_STYLE_URL: ${{ vars.NEXT_PUBLIC_MAP_STYLE_URL }}
 
-      - uses: actions/upload-pages-artifact@v4
+      - uses: actions/upload-pages-artifact@v5
         with:
           path: web/out
 
       - id: deployment
-        uses: actions/deploy-pages@v4
+        uses: actions/deploy-pages@v5

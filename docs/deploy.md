@@ -69,8 +69,8 @@ How the static export differs from a Next.js server:
 
 - Pages that show one record take its id in the query string: `/dates/view?id=…`,
   `/join?code=…` (invite links). There is no server to render `/dates/<id>`.
-- `scripts/flatten-prefetch-files.mjs` runs after `next build` and copies Next's prefetch files to
-  the names the client router requests, which only `next start` would map.
+- `scripts/flatten-prefetch-files.mjs` runs after `next build`. On Windows it copies Next's
+  prefetch files to the flat names the client router requests; on Linux they already have them.
 
 ### 4. GitHub
 
