@@ -74,7 +74,7 @@ describe("AddToDateAction", () => {
       body: { placeId: "p1" },
     });
     expect(await screen.findByText(/Added to Friday night\./)).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Open our date" })).toHaveAttribute("href", "/dates/d1");
+    expect(screen.getByRole("link", { name: "Open our date" })).toHaveAttribute("href", "/dates/view?id=d1");
   });
 
   it("starts a new date with this place and opens the editor", async () => {
@@ -85,7 +85,7 @@ describe("AddToDateAction", () => {
     await screen.findByRole("button", { name: /Friday night/ });
     await userEvent.click(screen.getByRole("button", { name: "Start a new date here" }));
 
-    await vi.waitFor(() => expect(mocks.push).toHaveBeenCalledWith("/dates/d9"));
+    await vi.waitFor(() => expect(mocks.push).toHaveBeenCalledWith("/dates/view?id=d9"));
     const [path, init] = mocks.post.mock.calls[0];
     expect(path).toBe("/api/dates");
     expect(init.body).toMatchObject({ title: "Menta Café", travelMode: "WALK", stopPlaceIds: ["p1"] });

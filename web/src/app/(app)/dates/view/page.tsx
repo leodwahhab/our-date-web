@@ -1,15 +1,14 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
-import { DateScreen } from "../date-screen";
+import { SavedDateScreen } from "./saved-date-screen";
 
 export const metadata: Metadata = { title: "Our date · OurDate" };
 
-export default function DatePage({ params }: PageProps<"/dates/[id]">) {
+/** A saved date: `/dates/view?id=…` (see datePath in src/lib/routes.ts). */
+export default function DatePage() {
   return (
     <Suspense fallback={<div className="flex-1 animate-pulse bg-surface" aria-hidden="true" />}>
-      {params.then(({ id }) => (
-        <DateScreen dateId={id} />
-      ))}
+      <SavedDateScreen />
     </Suspense>
   );
 }

@@ -42,7 +42,7 @@ public class CoupleController {
 	}
 
 	public record InviteResponse(
-			@NotNull @Schema(description = "8 characters, e.g. K7M2QX9P. The web link is /join/{code}.") String code,
+			@NotNull @Schema(description = "8 characters, e.g. K7M2QX9P. The web link is /join?code={code}.") String code,
 			@NotNull Instant expiresAt, @NotNull boolean expired) {
 
 		static InviteResponse of(Invite invite, Instant now) {

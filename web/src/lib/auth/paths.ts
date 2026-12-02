@@ -1,7 +1,7 @@
 export const LOGIN_PATH = "/login";
 export const HOME_PATH = "/";
 
-/** Pages anyone can open. Everything else needs a session (see src/proxy.ts). */
+/** Pages anyone can open. Everything else needs a session (see AuthGate). */
 const PUBLIC_PREFIXES = [LOGIN_PATH, "/privacy"];
 
 export function isPublicPath(pathname: string): boolean {

@@ -1,6 +1,7 @@
 # OurDate web
 
-Next.js app. See the repo root README for setup.
+Next.js app, built as a static export (`out/`) for GitHub Pages: no server code, no proxy, no
+route handlers. See the repo root README for setup and docs/deploy.md for the deploy.
 
 ```bash
 npm install
@@ -8,7 +9,7 @@ npm run dev        # http://localhost:3000
 npm run lint
 npm run typecheck
 npm test
-npm run build
+npm run build      # writes out/; set NEXT_PUBLIC_BASE_PATH=/<repo> to mimic Pages
 ```
 
 ## Smoke test (Playwright)

@@ -1,9 +1,11 @@
 "use client";
 
-import { useSearchParams } from "next/navigation";
-import { useState, type FormEvent } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
+import { useEffect, useState, type FormEvent } from "react";
 import { signInWithPassword, signUpWithPassword } from "@/lib/auth/actions";
 import { safeNextPath } from "@/lib/auth/paths";
+import { getAccessToken } from "@/lib/auth/session";
+import { withBasePath } from "@/lib/routes";
 import { Button } from "@/components/ui/button";
 import { Input, Label } from "@/components/ui/input";
 
@@ -15,8 +17,14 @@ type Status = { kind: "idle" } | { kind: "busy" } | { kind: "error"; message: st
 const MIN_PASSWORD_LENGTH = 8;
 
 export function LoginForm() {
+  const router = useRouter();
   const searchParams = useSearchParams();
   const next = safeNextPath(searchParams.get("next"));
+
+  // Already signed in (e.g. an old /login bookmark): go straight on.
+  useEffect(() => {
+    if (getAccessToken()) router.replace(next);
+  }, [router, next]);
   const [mode, setMode] = useState<Mode>("signIn");
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
@@ -38,8 +46,9 @@ export function LoginForm() {
         setStatus({ kind: "error", message: error });
         return;
       }
-      // A full page load, so the proxy sees the new session cookie. The page stays busy until then.
-      window.location.assign(next);
+      // A full page load, so nothing cached from before signing in survives. The page stays busy
+      // until then.
+      window.location.assign(withBasePath(next));
     } catch {
       setStatus({ kind: "error", message: "Something went wrong. Try again." });
     }

@@ -8,10 +8,17 @@ const mocks = vi.hoisted(() => ({
   signInWithPassword: vi.fn<(email: string, password: string) => Promise<string | null>>(),
   signUpWithPassword: vi.fn<(email: string, password: string, displayName?: string) => Promise<string | null>>(),
   assign: vi.fn<(url: string) => void>(),
+  router: { replace: vi.fn<(url: string) => void>() },
+  accessToken: null as string | null,
 }));
 
 vi.mock("next/navigation", () => ({
   useSearchParams: () => mocks.searchParams,
+  useRouter: () => mocks.router,
+}));
+
+vi.mock("@/lib/auth/session", () => ({
+  getAccessToken: () => mocks.accessToken,
 }));
 
 vi.mock("@/lib/auth/actions", () => ({
@@ -30,6 +37,8 @@ describe("LoginForm", () => {
     mocks.signInWithPassword.mockReset().mockResolvedValue(null);
     mocks.signUpWithPassword.mockReset().mockResolvedValue(null);
     mocks.assign.mockReset();
+    mocks.router.replace.mockReset();
+    mocks.accessToken = null;
     vi.stubGlobal("location", { ...window.location, assign: mocks.assign });
   });
 
@@ -92,6 +101,20 @@ describe("LoginForm", () => {
 
     expect(await screen.findByRole("alert")).toHaveTextContent("already exists");
     expect(mocks.assign).not.toHaveBeenCalled();
+  });
+
+  it("skips the form when already signed in", async () => {
+    mocks.accessToken = "token";
+    mocks.searchParams = new URLSearchParams("next=/us");
+    render(<LoginForm />);
+
+    await waitFor(() => expect(mocks.router.replace).toHaveBeenCalledWith("/us"));
+  });
+
+  it("stays on the form when signed out", () => {
+    render(<LoginForm />);
+
+    expect(mocks.router.replace).not.toHaveBeenCalled();
   });
 
   it("confirms a deleted account", () => {

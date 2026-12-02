@@ -12,7 +12,7 @@ Monorepo, tooling, CI/CD, hosting, testing. Scope: MVP, English only.
 - **API**: Spring Boot is the only DB client. JDBC with JPA or jOOQ, Flyway migrations, no Supabase RLS.
 - **Database**: Supabase Postgres (free tier). Local dev uses the Supabase CLI.
 - **API contract**: springdoc generates OpenAPI. The web app generates a typed client (`openapi-typescript` + `openapi-fetch`). CI fails if the generated code is stale.
-- **Hosting**: Vercel (web, root dir `web/`), Render or Fly.io (API from `api/Dockerfile`; cold starts are acceptable), Supabase free tier. `main` deploys to prod, PRs get Vercel previews, no staging.
+- **Hosting**: GitHub Pages (web, static export of `web/`; was Vercel), Render or Fly.io (API from `api/Dockerfile`; cold starts are acceptable), Supabase free tier. `main` deploys to prod, no PR previews, no staging.
 - **CI**: GitHub Actions with path filters.
   - `web.yml` on `web/**`: install, lint, typecheck, test, build.
   - `api.yml` on `api/**`: `mvn verify` with Testcontainers.
@@ -21,12 +21,12 @@ Monorepo, tooling, CI/CD, hosting, testing. Scope: MVP, English only.
 
 ## Build order
 1. Scaffold the monorepo: Maven API skeleton, Next.js app, docker-compose, local Supabase.
-2. CI workflows and deploy wiring (Vercel, API host).
+2. CI workflows and deploy wiring (GitHub Pages, API host).
 3. OpenAPI client generation and the CI staleness check.
 
 ## Verification
 - `mvn verify` and the web test/build run green in CI on their own paths only.
-- A push to `main` deploys web and API. A PR gets a Vercel preview.
+- A push to `main` deploys web and API.
 
 ## Deferred (v2)
 Analytics, i18n, offline support, staging environment, coverage gates.

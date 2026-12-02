@@ -7,6 +7,7 @@ import { useDeleteAccount } from "@/lib/me";
 import { Button } from "@/components/ui/button";
 import { Card, CardTitle } from "@/components/ui/card";
 import { Input, Label } from "@/components/ui/input";
+import { withBasePath } from "@/lib/routes";
 
 export const CONFIRM_WORD = "DELETE";
 
@@ -21,8 +22,7 @@ export function DeleteAccount() {
     deletion.mutate(undefined, {
       // Full navigation on purpose: drops every bit of in-memory state from the deleted account,
       // and wins over AuthGate's own redirect on sign-out.
-      // eslint-disable-next-line @next/next/no-location-assign-relative-destination
-      onSuccess: () => window.location.assign(`${LOGIN_PATH}?deleted=1`),
+      onSuccess: () => window.location.assign(withBasePath(`${LOGIN_PATH}?deleted=1`)),
     });
   }
 

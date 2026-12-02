@@ -42,8 +42,8 @@ function NavGlyph({ icon }: { icon: NavIcon }) {
  * color alone.
  */
 export function AppNav() {
-  // The path is request data on dynamic routes (e.g. /join/[code]): until it streams in, the tabs
-  // render without a current one.
+  // The path is only known in the browser (a static export): until then, the tabs render
+  // without a current one.
   return (
     <Suspense fallback={<NavBar pathname={null} />}>
       <CurrentNavBar />

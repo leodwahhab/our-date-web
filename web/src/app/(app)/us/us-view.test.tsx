@@ -57,11 +57,11 @@ describe("UsView", () => {
     mocks.get.mockResolvedValue(ok(soloCouple));
     renderWithQuery(<UsView />);
 
-    expect(await screen.findByText(`${window.location.origin}/join/K7M2QX9P`)).toBeInTheDocument();
+    expect(await screen.findByText(`${window.location.origin}/join?code=K7M2QX9P`)).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Share invite" })).not.toBeInTheDocument();
 
     await userEvent.click(screen.getByRole("button", { name: "Copy link" }));
-    expect(writeText).toHaveBeenCalledWith(`${window.location.origin}/join/K7M2QX9P`);
+    expect(writeText).toHaveBeenCalledWith(`${window.location.origin}/join?code=K7M2QX9P`);
     expect(await screen.findByText("Link copied.")).toBeInTheDocument();
 
     await userEvent.click(screen.getByRole("button", { name: "Copy code" }));
@@ -77,7 +77,7 @@ describe("UsView", () => {
     await userEvent.click(await screen.findByRole("button", { name: "Share invite" }));
 
     expect(share).toHaveBeenCalledWith(
-      expect.objectContaining({ url: `${window.location.origin}/join/K7M2QX9P` }),
+      expect.objectContaining({ url: `${window.location.origin}/join?code=K7M2QX9P` }),
     );
   });
 

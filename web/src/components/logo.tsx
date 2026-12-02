@@ -1,4 +1,5 @@
 import { cn } from "@/lib/cn";
+import { withBasePath } from "@/lib/routes";
 
 type LogoProps = {
   /** `full`: heart-pin with the "OurDate" wordmark. `mark`: the heart-pin and route alone. */
@@ -22,7 +23,7 @@ export function Logo({ variant = "full", height = 32, className, alt = "OurDate"
     // A static SVG: nothing for next/image to optimize.
     // eslint-disable-next-line @next/next/no-img-element
     <img
-      src={art.src}
+      src={withBasePath(art.src)}
       alt={alt}
       width={Math.round(height * art.ratio)}
       height={height}

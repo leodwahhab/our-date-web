@@ -14,6 +14,7 @@ import {
   useDates,
 } from "@/lib/dates";
 import { useRouteModes } from "@/lib/places";
+import { datePath } from "@/lib/routes";
 
 type AddToDatePanelProps = PlaceActionContext & { id: string };
 
@@ -55,7 +56,7 @@ export function AddToDatePanel({ id, place, placeId, ensurePlaceId }: AddToDateP
         travelMode: modes.data?.[0] ?? "WALK",
         stopPlaceIds: [placeIdNow],
       });
-      router.push(`/dates/${date.id}`);
+      router.push(datePath(date.id));
     } catch (e) {
       setError(e);
     }
@@ -116,7 +117,7 @@ export function AddToDatePanel({ id, place, placeId, ensurePlaceId }: AddToDateP
       {added && (
         <p role="status" className="text-sm">
           Added to {added.title}.{" "}
-          <Link href={`/dates/${added.id}`} className="font-bold text-highlight underline">
+          <Link href={datePath(added.id)} className="font-bold text-highlight underline">
             Open our date
           </Link>
         </p>

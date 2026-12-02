@@ -4,6 +4,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { Icon } from "@/components/map/icons";
 import { STATUS_LABELS, TRAVEL_MODE_LABELS, formatDateTime, type OurDate } from "@/lib/dates";
+import { datePath } from "@/lib/routes";
 
 type DateCardProps = {
   date: OurDate;
@@ -29,7 +30,7 @@ export function DateCard({ date, personal, children }: DateCardProps) {
         </span>
         <div className="min-w-0 flex-1">
           <h3 className="text-lg leading-tight font-extrabold">
-            <Link href={`/dates/${date.id}`} className="hover:underline">
+            <Link href={datePath(date.id)} className="hover:underline">
               {date.title}
             </Link>
           </h3>
