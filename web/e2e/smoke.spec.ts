@@ -2,13 +2,22 @@ import { expect, test, type Page, type Route } from "@playwright/test";
 import { E2E_API_URL } from "../playwright.config";
 
 /**
- * Smoke test (docs/plan-platform.md): sign in with a magic link, create our couple, plan a date.
- * Our API is mocked here (an in-memory couple and dates); Supabase's browser calls too. The
- * magic-link callback and the proxy's session check go to e2e/fake-supabase.mjs.
+ * Smoke test (docs/plan-platform.md): sign in with a password, create our couple, plan a date.
+ * Our API is mocked here: sign-in hands out a token, then an in-memory couple and dates. The
+ * Next.js proxy only reads the session cookie, so no auth server is needed.
  */
 
-const ME = { id: "8f6b2c4e-0d1a-4c55-9a6e-2b1f3c4d5e6f", displayName: "Ana", email: "ana@example.com" };
+const ME_ID = "8f6b2c4e-0d1a-4c55-9a6e-2b1f3c4d5e6f";
+const ME = { id: ME_ID, displayName: "Ana", email: "ana@example.com" };
 const NOW = new Date().toISOString();
+const b64url = (value: object) => Buffer.from(JSON.stringify(value)).toString("base64url");
+const EXPIRES_AT = new Date(Date.now() + 24 * 3600 * 1000);
+/** Shaped like the API's token: the web app only reads its exp; the (mocked) API accepts it. */
+const ACCESS_TOKEN = [
+  b64url({ alg: "HS256", typ: "JWT" }),
+  b64url({ sub: ME_ID, email: "ana@example.com", exp: Math.floor(EXPIRES_AT.getTime() / 1000) }),
+  "e2e-signature",
+].join(".");
 const CAFE = {
   provider: "osm",
   providerId: "N4940939102",
@@ -39,8 +48,14 @@ async function mockApi(page: Page) {
       });
     if (method === "OPTIONS") return route.fulfill({ status: 204, headers: cors });
     calls.push(`${method} ${pathname}`);
-    expect(request.headers()["authorization"], `${method} ${pathname} sends the session token`).toMatch(/^Bearer /);
     const body = () => request.postDataJSON() as Json;
+    if (method === "POST" && pathname === "/api/auth/login") {
+      expect(body()).toMatchObject({ email: ME.email, password: "e2e-password" });
+      return json(200, { accessToken: ACCESS_TOKEN, expiresAt: EXPIRES_AT.toISOString() });
+    }
+    expect(request.headers()["authorization"], `${method} ${pathname} sends the session token`).toBe(
+      `Bearer ${ACCESS_TOKEN}`,
+    );
 
     if (method === "GET" && pathname === "/api/me") return json(200, { ...ME, createdAt: NOW });
     if (method === "GET" && pathname === "/api/couple")
@@ -99,25 +114,14 @@ async function mockApi(page: Page) {
 
 test("sign in, create our couple and plan a date", async ({ page }) => {
   const api = await mockApi(page);
-  // Supabase from the browser: sending the magic link.
-  const otp: Json[] = [];
-  await page.route("**/auth/v1/otp**", (route) => {
-    otp.push(route.request().postDataJSON() as Json);
-    return route.fulfill({ status: 200, contentType: "application/json", body: "{}" });
-  });
-
   // Signed out: the app sends us to the login page.
   await page.goto("/");
   await expect(page).toHaveURL(/\/login/);
 
-  // Sign in with a magic link.
+  // Sign in with email and password: the API answers with the access token.
   await page.getByLabel("Email").fill(ME.email);
-  await page.getByRole("button", { name: "Email me a sign-in link" }).click();
-  await expect(page.getByRole("heading", { name: "Check your email" })).toBeVisible();
-  expect(otp[0]).toMatchObject({ email: ME.email });
-
-  // "Open" the link from the email: the callback exchanges the code and lands on our map.
-  await page.goto("/auth/callback?code=e2e-code&next=/");
+  await page.getByLabel("Password").fill("e2e-password");
+  await page.getByRole("button", { name: "Sign in" }).click();
   await expect(page).toHaveURL(/\/$/);
   await expect(page.getByRole("heading", { name: "Welcome, Ana!" })).toBeVisible();
 

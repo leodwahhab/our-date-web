@@ -28,7 +28,7 @@ import com.ourdate.api.places.provider.LatLon;
 import com.ourdate.api.places.provider.PlaceCategory;
 import com.ourdate.api.places.provider.PlaceRef;
 import com.ourdate.api.places.provider.ProviderPlace;
-import com.ourdate.api.user.UserProvisioner;
+import com.ourdate.api.user.ActiveUserCheck;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
@@ -61,7 +61,7 @@ class PlaceControllerTest {
 	JwtDecoder jwtDecoder;
 
 	@MockitoBean
-	UserProvisioner userProvisioner;
+	ActiveUserCheck activeUserCheck;
 
 	@MockitoBean
 	PlaceService places;

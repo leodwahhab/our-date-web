@@ -2,7 +2,6 @@ package com.ourdate.api.visits;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
-import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -12,12 +11,12 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import java.time.LocalDate;
 import java.util.List;
-import java.util.Map;
 import java.util.UUID;
 
 import com.jayway.jsonpath.JsonPath;
+import com.ourdate.api.places.provider.osm.OverpassPoiProvider;
+import com.ourdate.api.TestUsers;
 import com.ourdate.api.TestcontainersConfiguration;
-import com.ourdate.api.places.provider.PlaceDetailsProvider;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -50,12 +49,12 @@ class VisitsIntegrationTest {
 
 	/** No network in tests: places keep the client's snapshot. */
 	@MockitoBean
-	PlaceDetailsProvider detailsProvider;
+	OverpassPoiProvider detailsProvider;
 
 	record Person(UUID id, String name) {
 
 		RequestPostProcessor token() {
-			return jwt().jwt(j -> j.subject(this.id.toString()).claim("user_metadata", Map.of("full_name", this.name)));
+			return TestUsers.signedIn(this.id, this.name);
 		}
 
 	}

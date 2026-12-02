@@ -2,71 +2,52 @@
 
 import { useSearchParams } from "next/navigation";
 import { useState, type FormEvent } from "react";
-import { sendMagicLink, signInWithGoogle } from "@/lib/auth/actions";
+import { signInWithPassword, signUpWithPassword } from "@/lib/auth/actions";
 import { safeNextPath } from "@/lib/auth/paths";
 import { Button } from "@/components/ui/button";
 import { Input, Label } from "@/components/ui/input";
 
-type Status =
-  | { kind: "idle" }
-  | { kind: "busy" }
-  | { kind: "sent"; email: string }
-  | { kind: "error"; message: string };
+type Mode = "signIn" | "signUp";
 
-const CALLBACK_ERROR =
-  "That sign-in link didn't work. It may have expired or been opened in another browser. Try again.";
+type Status = { kind: "idle" } | { kind: "busy" } | { kind: "error"; message: string };
+
+/** Matches the API (AuthService.PASSWORD_MIN_LENGTH). */
+const MIN_PASSWORD_LENGTH = 8;
 
 export function LoginForm() {
   const searchParams = useSearchParams();
   const next = safeNextPath(searchParams.get("next"));
+  const [mode, setMode] = useState<Mode>("signIn");
+  const [name, setName] = useState("");
   const [email, setEmail] = useState("");
-  const [status, setStatus] = useState<Status>(() =>
-    searchParams.get("error")
-      ? { kind: "error", message: CALLBACK_ERROR }
-      : { kind: "idle" },
-  );
+  const [password, setPassword] = useState("");
+  const [status, setStatus] = useState<Status>({ kind: "idle" });
   const busy = status.kind === "busy";
+  const signingUp = mode === "signUp";
 
-  async function run(action: () => Promise<string | null>, onSuccess?: () => void) {
+  async function onSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const address = email.trim();
+    if (!address || !password) return;
     setStatus({ kind: "busy" });
     try {
-      const error = await action();
-      if (error) setStatus({ kind: "error", message: error });
-      else if (onSuccess) onSuccess();
+      const error = signingUp
+        ? await signUpWithPassword(address, password, name.trim())
+        : await signInWithPassword(address, password);
+      if (error) {
+        setStatus({ kind: "error", message: error });
+        return;
+      }
+      // A full page load, so the proxy sees the new session cookie. The page stays busy until then.
+      window.location.assign(next);
     } catch {
       setStatus({ kind: "error", message: "Something went wrong. Try again." });
     }
   }
 
-  function onGoogle() {
-    // On success the page navigates away, so the button stays busy.
-    void run(() => signInWithGoogle(next));
-  }
-
-  function onEmail(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    const address = email.trim();
-    if (!address) return;
-    void run(
-      () => sendMagicLink(address, next),
-      () => setStatus({ kind: "sent", email: address }),
-    );
-  }
-
-  if (status.kind === "sent") {
-    return (
-      <div role="status" className="rounded-card bg-surface p-6 text-center shadow-soft">
-        <h2 className="text-lg font-extrabold">Check your email</h2>
-        <p className="mt-2 text-muted">
-          We sent a sign-in link to{" "}
-          <span className="font-semibold text-foreground">{status.email}</span>.
-          Open it on this device to continue.
-        </p>
-        <Button variant="link" className="mt-4" onClick={() => setStatus({ kind: "idle" })}>
-          Use a different email
-        </Button>
-      </div>
-    );
+  function switchMode() {
+    setMode(signingUp ? "signIn" : "signUp");
+    setStatus({ kind: "idle" });
   }
 
   return (
@@ -76,18 +57,22 @@ export function LoginForm() {
           Your account and data were deleted.
         </p>
       )}
-      <Button variant="light" size="lg" onClick={onGoogle} disabled={busy} className="gap-3">
-        <GoogleIcon />
-        Continue with Google
-      </Button>
 
-      <div className="flex items-center gap-3 text-sm text-muted" aria-hidden="true">
-        <span className="h-px flex-1 bg-raised" />
-        or
-        <span className="h-px flex-1 bg-raised" />
-      </div>
-
-      <form onSubmit={onEmail} className="flex flex-col gap-3">
+      <form onSubmit={onSubmit} className="flex flex-col gap-3">
+        {signingUp && (
+          <>
+            <Label htmlFor="name">Your name</Label>
+            <Input
+              id="name"
+              autoComplete="name"
+              maxLength={80}
+              value={name}
+              onChange={(event) => setName(event.target.value)}
+              placeholder="Optional"
+              className="mb-2 h-12 bg-surface hover:bg-raised"
+            />
+          </>
+        )}
         <Label htmlFor="email">Email</Label>
         <Input
           id="email"
@@ -99,8 +84,25 @@ export function LoginForm() {
           placeholder="you@example.com"
           className="h-12 bg-surface hover:bg-raised"
         />
-        <Button type="submit" size="lg" disabled={busy}>
-          Email me a sign-in link
+        <Label htmlFor="password" className="mt-2">
+          Password
+        </Label>
+        <Input
+          id="password"
+          type="password"
+          autoComplete={signingUp ? "new-password" : "current-password"}
+          required
+          minLength={signingUp ? MIN_PASSWORD_LENGTH : undefined}
+          maxLength={72}
+          value={password}
+          onChange={(event) => setPassword(event.target.value)}
+          className="h-12 bg-surface hover:bg-raised"
+        />
+        {signingUp && (
+          <p className="text-sm text-muted">At least {MIN_PASSWORD_LENGTH} characters.</p>
+        )}
+        <Button type="submit" size="lg" disabled={busy} className="mt-2">
+          {signingUp ? "Create account" : "Sign in"}
         </Button>
       </form>
 
@@ -109,29 +111,13 @@ export function LoginForm() {
           {status.message}
         </p>
       )}
-    </div>
-  );
-}
 
-function GoogleIcon() {
-  return (
-    <svg aria-hidden="true" width="18" height="18" viewBox="0 0 48 48">
-      <path
-        fill="#FFC107"
-        d="M43.6 20.1H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.6-.4-3.9z"
-      />
-      <path
-        fill="#FF3D00"
-        d="m6.3 14.7 6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"
-      />
-      <path
-        fill="#4CAF50"
-        d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-8l-6.5 5C9.5 39.6 16.2 44 24 44z"
-      />
-      <path
-        fill="#1976D2"
-        d="M43.6 20.1H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.6-.4-3.9z"
-      />
-    </svg>
+      <p className="text-center text-sm text-muted">
+        {signingUp ? "Already have an account?" : "New here?"}{" "}
+        <Button variant="link" onClick={switchMode} disabled={busy}>
+          {signingUp ? "Sign in" : "Create an account"}
+        </Button>
+      </p>
+    </div>
   );
 }

@@ -14,7 +14,7 @@ import java.util.UUID;
 
 import com.ourdate.api.config.CorsConfig;
 import com.ourdate.api.config.SecurityConfig;
-import com.ourdate.api.user.UserProvisioner;
+import com.ourdate.api.user.ActiveUserCheck;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
@@ -36,7 +36,7 @@ class ExportControllerTest {
 	JwtDecoder jwtDecoder;
 
 	@MockitoBean
-	UserProvisioner userProvisioner;
+	ActiveUserCheck activeUserCheck;
 
 	@MockitoBean
 	ExportService exportService;

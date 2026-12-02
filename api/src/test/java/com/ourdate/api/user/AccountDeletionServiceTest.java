@@ -32,23 +32,19 @@ class AccountDeletionServiceTest {
 
 	PlatformTransactionManager transactionManager = mock();
 
-	SupabaseAdminClient supabaseAdmin = mock();
-
-	AccountDeletionService service = new AccountDeletionService(users, listeners, transactionManager,
-			supabaseAdmin);
+	AccountDeletionService service = new AccountDeletionService(users, listeners, transactionManager);
 
 	@Test
-	void runsListenersThenDeletesDataThenTheAuthAccount() {
+	void runsListenersThenDeletesTheUser() {
 		given(listeners.orderedStream()).willReturn(Stream.of(couples, other));
 
 		service.deleteAccount(USER_ID);
 
-		InOrder order = inOrder(couples, other, users, transactionManager, supabaseAdmin);
+		InOrder order = inOrder(couples, other, users, transactionManager);
 		order.verify(couples).beforeUserDeleted(USER_ID);
 		order.verify(other).beforeUserDeleted(USER_ID);
 		order.verify(users).deleteRowById(USER_ID);
 		order.verify(transactionManager).commit(any());
-		order.verify(supabaseAdmin).deleteAuthUser(USER_ID);
 	}
 
 	@Test
@@ -61,7 +57,6 @@ class AccountDeletionServiceTest {
 		verify(other, never()).beforeUserDeleted(any());
 		verify(users, never()).deleteRowById(any());
 		verify(transactionManager).rollback(any());
-		verify(supabaseAdmin, never()).deleteAuthUser(any());
 	}
 
 }

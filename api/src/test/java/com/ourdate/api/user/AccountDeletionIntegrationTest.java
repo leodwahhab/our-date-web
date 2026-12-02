@@ -2,7 +2,6 @@ package com.ourdate.api.user;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
-import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -14,6 +13,7 @@ import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CopyOnWriteArrayList;
 
+import com.ourdate.api.TestUsers;
 import com.ourdate.api.TestcontainersConfiguration;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -83,9 +83,7 @@ class AccountDeletionIntegrationTest {
 	AccountDeletionService accountDeletion;
 
 	static RequestPostProcessor user(UUID id) {
-		return jwt().jwt(j -> j.subject(id.toString())
-			.claim("email", "ana@example.com")
-			.claim("user_metadata", Map.of("full_name", "Ana Lima")));
+		return TestUsers.signedIn(id, "Ana Lima");
 	}
 
 	int rowCount(UUID id) {
@@ -99,7 +97,6 @@ class AccountDeletionIntegrationTest {
 		mvc.perform(get("/api/me").with(user(id))).andExpect(status().isOk());
 		mvc.perform(get("/api/me").with(user(other))).andExpect(status().isOk());
 
-		// No service role key in tests: the Supabase auth deletion is skipped with a warning.
 		mvc.perform(delete("/api/me").with(user(id))).andExpect(status().isNoContent());
 
 		assertThat(listener.calls).containsOnlyOnce(id);

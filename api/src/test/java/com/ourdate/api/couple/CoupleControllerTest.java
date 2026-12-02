@@ -24,7 +24,7 @@ import com.ourdate.api.couple.CoupleRepository.Invite;
 import com.ourdate.api.couple.CoupleRepository.Member;
 import com.ourdate.api.couple.CoupleService.CoupleView;
 import com.ourdate.api.couple.CoupleService.InvitePreview;
-import com.ourdate.api.user.UserProvisioner;
+import com.ourdate.api.user.ActiveUserCheck;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.TestConfiguration;
@@ -66,7 +66,7 @@ class CoupleControllerTest {
 	JwtDecoder jwtDecoder;
 
 	@MockitoBean
-	UserProvisioner userProvisioner;
+	ActiveUserCheck activeUserCheck;
 
 	@MockitoBean
 	CoupleService coupleService;

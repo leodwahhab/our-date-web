@@ -51,7 +51,7 @@ export function DeleteAccount() {
           <ul className="list-disc space-y-1 pl-5 text-muted">
             <li>If you&apos;re in a couple, you leave it first. Your partner keeps their own data and stops seeing yours.</li>
             <li>Your profile, places, favorites, want-to-go list, visits, notes and dates are erased.</li>
-            <li>Your sign-in account (email and Google link) is deleted.</li>
+            <li>Your sign-in account (email and password) is deleted.</li>
           </ul>
           <Label htmlFor={inputId}>Type {CONFIRM_WORD} to confirm</Label>
           <Input

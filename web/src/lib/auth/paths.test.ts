@@ -1,13 +1,8 @@
 import { describe, expect, it } from "vitest";
-import {
-  authCallbackUrl,
-  isPublicPath,
-  loginUrlFor,
-  safeNextPath,
-} from "./paths";
+import { isPublicPath, loginUrlFor, safeNextPath } from "./paths";
 
 describe("isPublicPath", () => {
-  it.each(["/login", "/auth/callback", "/privacy"])("%s is public", (path) => {
+  it.each(["/login", "/privacy"])("%s is public", (path) => {
     expect(isPublicPath(path)).toBe(true);
   });
 
@@ -31,7 +26,6 @@ describe("safeNextPath", () => {
     "//evil.example",
     "/\\evil.example",
     "/login",
-    "/auth/callback",
   ])("falls back to home for %s", (next) => {
     expect(safeNextPath(next)).toBe("/");
   });
@@ -44,16 +38,5 @@ describe("loginUrlFor", () => {
 
   it("omits next for the home page", () => {
     expect(loginUrlFor("/")).toBe("/login");
-  });
-});
-
-describe("authCallbackUrl", () => {
-  it("points at the callback route with a safe next", () => {
-    expect(authCallbackUrl("http://localhost:3000", "/me")).toBe(
-      "http://localhost:3000/auth/callback?next=%2Fme",
-    );
-    expect(authCallbackUrl("http://localhost:3000", "https://evil.example")).toBe(
-      "http://localhost:3000/auth/callback",
-    );
   });
 });
