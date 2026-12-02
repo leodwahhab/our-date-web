@@ -7,6 +7,7 @@ import { useEffect, useImperativeHandle, useRef, type Ref } from "react";
 import type { BoundingBox, LatLon } from "@/lib/map/geo";
 import { MAP_STYLE_URL } from "@/lib/map/geo";
 import type { MapFeature } from "@/lib/map/features";
+import { withBasePath } from "@/lib/routes";
 import {
   MARKER_SOURCE,
   ROUTE_SOURCE,
@@ -18,7 +19,7 @@ import {
 
 // The worker ships as a separate ES module that MapLibre locates relative to its own file, which
 // doesn't survive bundling. Point it at the copy in public/ (scripts/copy-maplibre-worker.mjs).
-maplibregl.setWorkerUrl("/maplibre-gl-worker.mjs");
+maplibregl.setWorkerUrl(withBasePath("/maplibre-gl-worker.mjs"));
 
 export type Viewport = { box: BoundingBox; center: LatLon; zoom: number };
 

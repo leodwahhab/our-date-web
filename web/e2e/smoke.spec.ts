@@ -147,7 +147,7 @@ test("sign in, create our couple and plan a date", async ({ page }) => {
   );
 
   await page.getByRole("button", { name: "Save our date" }).click();
-  await expect(page).toHaveURL(/\/dates\/d1$/);
+  await expect(page).toHaveURL(/\/dates\/view\?id=d1$/);
   await expect(page.getByRole("textbox", { name: "What are we doing?" })).toHaveValue("Coffee and a walk");
   expect(api.state.dates).toHaveLength(1);
   expect(api.state.dates[0]).toMatchObject({ title: "Coffee and a walk", shared: true, travelMode: "WALK" });

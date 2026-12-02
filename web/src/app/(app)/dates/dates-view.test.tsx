@@ -55,7 +55,7 @@ describe("DatesView", () => {
     renderWithQuery(<DatesView />);
 
     const upcoming = (await screen.findByRole("heading", { name: "Coming up" })).closest("section")!;
-    expect(within(upcoming).getByRole("link", { name: "Friday night" })).toHaveAttribute("href", "/dates/d1");
+    expect(within(upcoming).getByRole("link", { name: "Friday night" })).toHaveAttribute("href", "/dates/view?id=d1");
     expect(within(upcoming).getAllByText("Menta Café → Ibirapuera")).toHaveLength(2);
     expect(within(upcoming).getByText("Just mine")).toBeInTheDocument();
     const past = screen.getByRole("heading", { name: "Our past dates" }).closest("section")!;

@@ -79,7 +79,7 @@ export default function PrivacyPage() {
           <h2>Services we rely on</h2>
           <ul>
             <li>Supabase: hosting for our database (including your sign-in email and password hash).</li>
-            <li>Vercel and Render: hosting for the website and the API.</li>
+            <li>GitHub Pages and Render: hosting for the website and the API.</li>
             <li>OpenStreetMap-based map tiles: your browser downloads map images from the tile provider.</li>
           </ul>
         </section>

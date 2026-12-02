@@ -40,7 +40,7 @@ cd web && npm run lint && npm run typecheck && npm test && npm run build
 
 ## Deploy
 
-`main` deploys web to Vercel and the API to Render (`render.yaml`). See [docs/deploy.md](docs/deploy.md) for the one-time setup.
+`main` deploys web to GitHub Pages (static export, `.github/workflows/web.yml`) and the API to Render (`render.yaml`). See [docs/deploy.md](docs/deploy.md) for the one-time setup.
 
 ## API contract
 

@@ -1776,7 +1776,7 @@
         "properties" : {
           "code" : {
             "type" : "string",
-            "description" : "8 characters, e.g. K7M2QX9P. The web link is /join/{code}."
+            "description" : "8 characters, e.g. K7M2QX9P. The web link is /join?code={code}."
           },
           "expired" : {
             "type" : "boolean"

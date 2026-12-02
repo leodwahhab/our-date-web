@@ -11,7 +11,7 @@ describe("invite codes", () => {
   it("formats and normalizes", () => {
     expect(formatInviteCode("K7M2QX9P")).toBe("K7M2-QX9P");
     expect(normalizeInviteCode(" k7m2-qx9p ")).toBe("K7M2QX9P");
-    expect(inviteLink("https://ourdate.app", "K7M2QX9P")).toBe("https://ourdate.app/join/K7M2QX9P");
+    expect(inviteLink("https://ourdate.app", "K7M2QX9P")).toBe("https://ourdate.app/join?code=K7M2QX9P");
   });
 });
 

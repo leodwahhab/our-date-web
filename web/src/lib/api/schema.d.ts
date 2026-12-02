@@ -568,7 +568,7 @@ export interface components {
             inviter: components["schemas"]["InviterResponse"];
         };
         InviteResponse: {
-            /** @description 8 characters, e.g. K7M2QX9P. The web link is /join/{code}. */
+            /** @description 8 characters, e.g. K7M2QX9P. The web link is /join?code={code}. */
             code: string;
             expired: boolean;
             /** Format: date-time */
