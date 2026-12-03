@@ -33,14 +33,17 @@ ourdate:
   cors:
     allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:3000}
   places:
-    # How long POIs per map tile and provider place details are cached (in memory).
-    poi-cache-ttl: ${PLACES_POI_CACHE_TTL:1h}
+    # How long POIs per map tile and provider place details are cached (in memory). OSM data
+    # changes slowly and the public Overpass servers are flaky, so keep it long.
+    poi-cache-ttl: ${PLACES_POI_CACHE_TTL:24h}
     osm:
       # Generic identification for the public OSM services. Never personal.
       user-agent: ${PLACES_USER_AGENT:OurDate/0.1 (+https://github.com/ourdate)}
-      timeout: 10s
+      timeout: 15s
       photon-url: ${PHOTON_URL:https://photon.komoot.io}
       overpass-url: ${OVERPASS_URL:https://overpass-api.de/api/interpreter}
+      # Tried in order when the one above fails (comma-separated). Blank: no fallback.
+      overpass-mirrors: ${OVERPASS_MIRRORS:https://overpass.private.coffee/api/interpreter}
       # One OSRM server per mode (an OSRM instance serves one profile). Blank disables the mode.
       osrm-walk-url: ${OSRM_WALK_URL:https://routing.openstreetmap.de/routed-foot}
       osrm-drive-url: ${OSRM_DRIVE_URL:https://routing.openstreetmap.de/routed-car}

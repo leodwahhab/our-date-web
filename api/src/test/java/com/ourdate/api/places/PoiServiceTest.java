@@ -97,14 +97,17 @@ class PoiServiceTest {
 	}
 
 	@Test
-	void doesNotCacheFailures() {
-		given(provider.findPois(any(), any(), anyInt())).willThrow(new ProviderException("busy"))
-			.willReturn(List.of(cafe("N1", -23.57, -46.65)));
+	void failsFastRightAfterAFailureWithoutCachingAnEmptyTile() {
+		given(provider.findPois(any(), any(), anyInt())).willThrow(new ProviderException("busy"));
 
-		assertThatThrownBy(() -> service.findPois(SMALL, PlaceCategory.CAFE)).isInstanceOf(ApiException.class)
-			.extracting("code")
-			.isEqualTo(PlaceErrors.PLACES_UNAVAILABLE);
-		assertThat(service.findPois(SMALL, PlaceCategory.CAFE).pois()).hasSize(1);
+		for (int i = 0; i < 2; i++) {
+			assertThatThrownBy(() -> service.findPois(SMALL, PlaceCategory.CAFE)).isInstanceOf(ApiException.class)
+				.extracting("code")
+				.isEqualTo(PlaceErrors.PLACES_UNAVAILABLE);
+		}
+
+		// The second request didn't reach the provider (the failure is remembered for a minute).
+		verify(provider, times(1)).findPois(any(), any(), anyInt());
 	}
 
 	@Test

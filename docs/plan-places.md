@@ -40,12 +40,12 @@ Google Maps provider, photos, ratings aggregates, custom tags and lists.
   types cross the seam (`ProviderPlace`, `PlaceRef`, `PlaceCategory`, `TravelMode`, `Route`, `LatLon`,
   `BoundingBox`); wire formats stay in `provider.osm`. The OSM beans are declared in
   `OsmProvidersConfig`: to swap in Google, replace that one class. URLs and a generic User-Agent
-  are in `ourdate.places.osm.*` (`PHOTON_URL`, `OVERPASS_URL`, `OSRM_WALK_URL`, `OSRM_DRIVE_URL`,
+  are in `ourdate.places.osm.*` (`PHOTON_URL`, `OVERPASS_URL`, `OVERPASS_MIRRORS`, `OSRM_WALK_URL`, `OSRM_DRIVE_URL`,
   `PLACES_USER_AGENT`). Bean creation makes no network call.
 - **Place identity**: provider `osm`, provider id `N123` / `W123` / `R123` (OSM node/way/relation), the
   same for search and POI results.
 - **POI cache**: Caffeine (`PlacesCacheConfig`), per category and 0.02° tile, TTL
-  `PLACES_POI_CACHE_TTL` (1h). Missing tiles are fetched with one Overpass query over their
+  `PLACES_POI_CACHE_TTL` (24h; a failed tile is remembered for 1 min so a flaky Overpass isn't hammered). Missing tiles are fetched with one Overpass query over their
   bounding box. More than 25 tiles answers 422 `area_too_large` (the web shows "Zoom in"). Failures
   are not cached. Provider details are cached the same way.
 - **Lazy creation** (`POST /api/places`): the snapshot comes from the provider's details lookup when
