@@ -12,6 +12,96 @@
     "bearerAuth" : [ ]
   } ],
   "paths" : {
+    "/api/auth/login" : {
+      "post" : {
+        "operationId" : "signIn",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/SignInRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/TokenResponse"
+                }
+              }
+            },
+            "description" : "Signed in"
+          },
+          "401" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiProblem"
+                }
+              }
+            },
+            "description" : "invalid_credentials"
+          },
+          "429" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiProblem"
+                }
+              }
+            },
+            "description" : "too_many_attempts"
+          }
+        },
+        "security" : [ ],
+        "summary" : "Sign in with email and password",
+        "tags" : [ "auth-controller" ]
+      }
+    },
+    "/api/auth/signup" : {
+      "post" : {
+        "operationId" : "signUp",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/SignUpRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/TokenResponse"
+                }
+              }
+            },
+            "description" : "Account created"
+          },
+          "409" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiProblem"
+                }
+              }
+            },
+            "description" : "email_taken"
+          }
+        },
+        "security" : [ ],
+        "summary" : "Create an account and sign in",
+        "tags" : [ "auth-controller" ]
+      }
+    },
     "/api/couple" : {
       "get" : {
         "operationId" : "getMyCouple",
@@ -715,21 +805,11 @@
     },
     "/api/me" : {
       "delete" : {
-        "description" : "Leaves the couple first, then erases the user's data and their sign-in account. Safe to retry.",
+        "description" : "Leaves the couple first, then erases the user's data and their sign-in account, all at once. The access token stops working.",
         "operationId" : "deleteMe",
         "responses" : {
           "204" : {
             "description" : "Deleted"
-          },
-          "502" : {
-            "content" : {
-              "application/problem+json" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/ApiProblem"
-                }
-              }
-            },
-            "description" : "Data erased, but the sign-in account could not be deleted. Retry."
           }
         },
         "summary" : "Delete my account and data",
@@ -1696,7 +1776,7 @@
         "properties" : {
           "code" : {
             "type" : "string",
-            "description" : "8 characters, e.g. K7M2QX9P. The web link is /join/{code}."
+            "description" : "8 characters, e.g. K7M2QX9P. The web link is /join?code={code}."
           },
           "expired" : {
             "type" : "boolean"
@@ -1769,7 +1849,7 @@
         "properties" : {
           "avatarUrl" : {
             "type" : "string",
-            "description" : "Profile photo (from Google). Absent: show initials."
+            "description" : "Profile photo. Absent: show initials."
           },
           "createdAt" : {
             "type" : "string",
@@ -1780,7 +1860,7 @@
           },
           "email" : {
             "type" : "string",
-            "description" : "Email from the access token. Not stored by the API."
+            "description" : "Sign-in email, from the access token."
           },
           "id" : {
             "type" : "string",
@@ -2054,6 +2134,58 @@
             "type" : "boolean"
           }
         }
+      },
+      "SignInRequest" : {
+        "type" : "object",
+        "properties" : {
+          "email" : {
+            "type" : "string",
+            "minLength" : 1
+          },
+          "password" : {
+            "type" : "string",
+            "minLength" : 1
+          }
+        },
+        "required" : [ "email", "password" ]
+      },
+      "SignUpRequest" : {
+        "type" : "object",
+        "properties" : {
+          "displayName" : {
+            "type" : "string",
+            "description" : "Optional. Defaults to the part of the email before the @.",
+            "maxLength" : 80,
+            "minLength" : 0
+          },
+          "email" : {
+            "type" : "string",
+            "format" : "email",
+            "maxLength" : 254,
+            "minLength" : 0
+          },
+          "password" : {
+            "type" : "string",
+            "maxLength" : 72,
+            "minLength" : 8
+          }
+        },
+        "required" : [ "email", "password" ]
+      },
+      "TokenResponse" : {
+        "type" : "object",
+        "properties" : {
+          "accessToken" : {
+            "type" : "string",
+            "description" : "Send as \"Authorization: Bearer <accessToken>\"."
+          },
+          "expiresAt" : {
+            "type" : "string",
+            "format" : "date-time",
+            "description" : "When the token stops working; sign in again then."
+          }
+        },
+        "required" : [ "accessToken", "expiresAt" ]
       },
       "UpdateMeRequest" : {
         "type" : "object",

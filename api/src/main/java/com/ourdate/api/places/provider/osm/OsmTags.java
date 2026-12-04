@@ -68,9 +68,9 @@ final class OsmTags {
 	/** {@code N123} / {@code W123} / {@code R123} from an element type and id. */
 	static String providerId(String type, long id) {
 		String prefix = switch (type) {
-			case "node", "N" -> "N";
-			case "way", "W" -> "W";
-			case "relation", "R" -> "R";
+			case "node", "N", "n" -> "N";
+			case "way", "W", "w" -> "W";
+			case "relation", "R", "r" -> "R";
 			default -> throw new IllegalArgumentException("Unknown OSM type " + type);
 		};
 		return prefix + id;

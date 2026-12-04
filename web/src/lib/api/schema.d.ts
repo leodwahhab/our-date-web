@@ -4,6 +4,40 @@
  */
 
 export interface paths {
+    "/api/auth/login": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Sign in with email and password */
+        post: operations["signIn"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/auth/signup": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Create an account and sign in */
+        post: operations["signUp"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/couple": {
         parameters: {
             query?: never;
@@ -212,7 +246,7 @@ export interface paths {
         post?: never;
         /**
          * Delete my account and data
-         * @description Leaves the couple first, then erases the user's data and their sign-in account. Safe to retry.
+         * @description Leaves the couple first, then erases the user's data and their sign-in account, all at once. The access token stops working.
          */
         delete: operations["deleteMe"];
         options?: never;
@@ -534,7 +568,7 @@ export interface components {
             inviter: components["schemas"]["InviterResponse"];
         };
         InviteResponse: {
-            /** @description 8 characters, e.g. K7M2QX9P. The web link is /join/{code}. */
+            /** @description 8 characters, e.g. K7M2QX9P. The web link is /join?code={code}. */
             code: string;
             expired: boolean;
             /** Format: date-time */
@@ -560,12 +594,12 @@ export interface components {
             places: components["schemas"]["MapMarkerResponse"][];
         };
         MeResponse: {
-            /** @description Profile photo (from Google). Absent: show initials. */
+            /** @description Profile photo. Absent: show initials. */
             avatarUrl?: string;
             /** Format: date-time */
             createdAt: string;
             displayName: string;
-            /** @description Email from the access token. Not stored by the API. */
+            /** @description Sign-in email, from the access token. */
             email?: string;
             /** Format: uuid */
             id: string;
@@ -671,6 +705,26 @@ export interface components {
             favorite?: boolean;
             wantToGo?: boolean;
         };
+        SignInRequest: {
+            email: string;
+            password: string;
+        };
+        SignUpRequest: {
+            /** @description Optional. Defaults to the part of the email before the @. */
+            displayName?: string;
+            /** Format: email */
+            email: string;
+            password: string;
+        };
+        TokenResponse: {
+            /** @description Send as "Authorization: Bearer <accessToken>". */
+            accessToken: string;
+            /**
+             * Format: date-time
+             * @description When the token stops working; sign in again then.
+             */
+            expiresAt: string;
+        };
         UpdateMeRequest: {
             displayName: string;
         };
@@ -743,6 +797,81 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    signIn: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SignInRequest"];
+            };
+        };
+        responses: {
+            /** @description Signed in */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TokenResponse"];
+                };
+            };
+            /** @description invalid_credentials */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiProblem"];
+                };
+            };
+            /** @description too_many_attempts */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiProblem"];
+                };
+            };
+        };
+    };
+    signUp: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SignUpRequest"];
+            };
+        };
+        responses: {
+            /** @description Account created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TokenResponse"];
+                };
+            };
+            /** @description email_taken */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiProblem"];
+                };
+            };
+        };
+    };
     getMyCouple: {
         parameters: {
             query?: never;
@@ -1389,15 +1518,6 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
-            };
-            /** @description Data erased, but the sign-in account could not be deleted. Retry. */
-            502: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ApiProblem"];
-                };
             };
         };
     };

@@ -15,7 +15,8 @@ on:
 
 concurrency:
   group: web-${{ github.ref }}
-  cancel-in-progress: true
+  # Never cancel a Pages deploy halfway; PR runs can still be superseded.
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 permissions:
   contents: read
@@ -52,8 +53,8 @@ jobs:
       - run: npm test
       - run: npm run build
 
-  # Playwright smoke test (sign in, create our couple, plan a date). No backend: the API and
-  # Supabase are mocked (see web/e2e/). Kept out of `check` so a browser hiccup never blocks it.
+  # Playwright smoke test (sign in, create our couple, plan a date). No backend: the API is
+  # mocked (see web/e2e/). Kept out of `check` so a browser hiccup never blocks it.
   e2e:
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -80,3 +81,58 @@ jobs:
             web/playwright-report/
             web/test-results/
           retention-days: 7
+
+  # Production: a static export of web/ on GitHub Pages, after the checks pass on main.
+  # One-time setup: Settings > Pages > Source: GitHub Actions, plus the repo variables below
+  # (docs/deploy.md). Build and deploy are separate jobs, as in GitHub's examples: deploy-pages
+  # in the same job as the upload can look for the artifact before it is listed.
+  pages-build:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: check
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+
+      - id: pages
+        uses: actions/configure-pages@v6
+
+      - run: npm ci
+
+      # NEXT_PUBLIC_* values are baked into the build. base_path is "/<repo>" on
+      # <owner>.github.io and "" on a custom domain.
+      - name: Build (static export to web/out)
+        run: |
+          if [ -z "$NEXT_PUBLIC_API_URL" ]; then
+            echo "::error::Set the NEXT_PUBLIC_API_URL repository variable (Settings > Secrets and variables > Actions > Variables)."
+            exit 1
+          fi
+          npm run build
+        env:
+          NEXT_PUBLIC_BASE_PATH: ${{ steps.pages.outputs.base_path }}
+          NEXT_PUBLIC_API_URL: ${{ vars.NEXT_PUBLIC_API_URL }}
+          NEXT_PUBLIC_DEFAULT_CENTER: ${{ vars.NEXT_PUBLIC_DEFAULT_CENTER }}
+          NEXT_PUBLIC_MAP_STYLE_URL: ${{ vars.NEXT_PUBLIC_MAP_STYLE_URL }}
+
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: web/out
+
+  deploy:
+    needs: pages-build
+    runs-on: ubuntu-latest
+    permissions:
+      actions: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v5

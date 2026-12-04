@@ -166,6 +166,40 @@ class OsmProvidersTest {
 		}
 
 		@Test
+		void fallsBackToTheNextMirrorWhenTheFirstFails() {
+			OsmProperties withMirror = new OsmProperties(null, Duration.ofSeconds(1), "https://photon.test",
+					"https://overpass.test/api/interpreter", "https://osrm.test/foot", "https://osrm.test/car",
+					List.of("https://mirror.test/api/interpreter"));
+			RestClient.Builder b = RestClient.builder();
+			MockRestServiceServer s = MockRestServiceServer.bindTo(b).build();
+			s.expect(requestTo("https://overpass.test/api/interpreter")).andRespond(withStatus(HttpStatus.BAD_GATEWAY));
+			s.expect(requestTo("https://mirror.test/api/interpreter"))
+				.andRespond(withSuccess(fixture("overpass-cafes.json"), MediaType.APPLICATION_JSON));
+
+			List<ProviderPlace> pois = new OverpassPoiProvider(withMirror, b)
+				.findPois(new BoundingBox(-23.6, -46.68, -23.54, -46.64), PlaceCategory.CAFE, 100);
+
+			s.verify();
+			assertThat(pois).isNotEmpty();
+		}
+
+		@Test
+		void failsOnlyWhenEveryMirrorFails() {
+			OsmProperties withMirror = new OsmProperties(null, Duration.ofSeconds(1), "https://photon.test",
+					"https://overpass.test/api/interpreter", "https://osrm.test/foot", "https://osrm.test/car",
+					List.of("https://mirror.test/api/interpreter"));
+			RestClient.Builder b = RestClient.builder();
+			MockRestServiceServer s = MockRestServiceServer.bindTo(b).build();
+			s.expect(requestTo("https://overpass.test/api/interpreter")).andRespond(withTooManyRequests());
+			s.expect(requestTo("https://mirror.test/api/interpreter")).andRespond(withServerError());
+
+			assertThatThrownBy(() -> new OverpassPoiProvider(withMirror, b).findPois(new BoundingBox(0, 0, 1, 1),
+					PlaceCategory.PARK, 10))
+				.isInstanceOf(ProviderException.class);
+			s.verify();
+		}
+
+		@Test
 		void reportsRateLimiting() {
 			server.expect(requestTo("https://overpass.test/api/interpreter")).andRespond(withTooManyRequests());
 

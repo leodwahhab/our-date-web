@@ -32,11 +32,11 @@ export default function PrivacyPage() {
           <h2>What we store</h2>
           <ul>
             <li>
-              Your profile: a display name and, if you sign in with Google, your Google profile photo.
+              Your profile: a display name.
             </li>
             <li>
-              Your sign-in account: your email address, kept by our authentication provider so you can
-              sign in.
+              Your sign-in account: your email address and a one-way hash of your password (never the
+              password itself), so you can sign in.
             </li>
             <li>
               What you add: places you favorite or want to go to, visits with their ratings and notes,
@@ -78,10 +78,18 @@ export default function PrivacyPage() {
         <section>
           <h2>Services we rely on</h2>
           <ul>
-            <li>Supabase: sign-in and our database.</li>
-            <li>Vercel and Render: hosting for the website and the API.</li>
-            <li>Google: only if you choose to sign in with Google.</li>
+            <li>Supabase: hosting for our database (including your sign-in email and password hash).</li>
+            <li>GitHub Pages and Render: hosting for the website and the API.</li>
             <li>OpenStreetMap-based map tiles: your browser downloads map images from the tile provider.</li>
+            <li>
+              Geoapify (powered by OpenStreetMap data): our API asks it for places in the area you are
+              looking at. It receives that map area, never your account or your lists.
+            </li>
+            <li>
+              Google Places (when enabled): our API may ask it for places in the area you are looking at
+              and for details of a place you open. It receives that map area or place, never your
+              account or your lists.
+            </li>
           </ul>
         </section>
 

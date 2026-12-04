@@ -7,6 +7,7 @@ import { useDeleteAccount } from "@/lib/me";
 import { Button } from "@/components/ui/button";
 import { Card, CardTitle } from "@/components/ui/card";
 import { Input, Label } from "@/components/ui/input";
+import { withBasePath } from "@/lib/routes";
 
 export const CONFIRM_WORD = "DELETE";
 
@@ -21,8 +22,7 @@ export function DeleteAccount() {
     deletion.mutate(undefined, {
       // Full navigation on purpose: drops every bit of in-memory state from the deleted account,
       // and wins over AuthGate's own redirect on sign-out.
-      // eslint-disable-next-line @next/next/no-location-assign-relative-destination
-      onSuccess: () => window.location.assign(`${LOGIN_PATH}?deleted=1`),
+      onSuccess: () => window.location.assign(withBasePath(`${LOGIN_PATH}?deleted=1`)),
     });
   }
 
@@ -51,7 +51,7 @@ export function DeleteAccount() {
           <ul className="list-disc space-y-1 pl-5 text-muted">
             <li>If you&apos;re in a couple, you leave it first. Your partner keeps their own data and stops seeing yours.</li>
             <li>Your profile, places, favorites, want-to-go list, visits, notes and dates are erased.</li>
-            <li>Your sign-in account (email and Google link) is deleted.</li>
+            <li>Your sign-in account (email and password) is deleted.</li>
           </ul>
           <Label htmlFor={inputId}>Type {CONFIRM_WORD} to confirm</Label>
           <Input

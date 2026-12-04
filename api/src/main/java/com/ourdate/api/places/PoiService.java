@@ -62,9 +62,12 @@ public class PoiService {
 
 	private final Cache cache;
 
+	private final Cache failures;
+
 	public PoiService(PoiProvider provider, CacheManager caches) {
 		this.provider = provider;
 		this.cache = Objects.requireNonNull(caches.getCache(PlacesCacheConfig.POIS));
+		this.failures = Objects.requireNonNull(caches.getCache(PlacesCacheConfig.POI_FAILURES));
 	}
 
 	/**
@@ -120,12 +123,17 @@ public class PoiService {
 				missing.stream().mapToDouble(k -> k.box().west()).min().orElseThrow(),
 				missing.stream().mapToDouble(k -> k.box().north()).max().orElseThrow(),
 				missing.stream().mapToDouble(k -> k.box().east()).max().orElseThrow());
+		if (missing.stream().anyMatch(key -> this.failures.get(key) != null)) {
+			// The provider failed for these tiles a moment ago: answer the same without another call.
+			throw PlaceErrors.placesUnavailable();
+		}
 		List<ProviderPlace> found;
 		try {
 			found = this.provider.findPois(union, category, PROVIDER_LIMIT);
 		}
 		catch (ProviderException ex) {
 			log.warn("POI provider failed for {} {}: {}", category, union, ex.getMessage());
+			missing.forEach(key -> this.failures.put(key, Boolean.TRUE));
 			throw PlaceErrors.placesUnavailable();
 		}
 		Map<TileKey, List<ProviderPlace>> byTile = new LinkedHashMap<>();

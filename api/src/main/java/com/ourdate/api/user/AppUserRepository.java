@@ -10,7 +10,7 @@ import org.springframework.data.repository.query.Param;
 public interface AppUserRepository extends JpaRepository<AppUser, UUID> {
 
 	/**
-	 * Creates the row unless it exists. Safe under concurrent first requests for the same user.
+	 * Creates the row unless it exists.
 	 * @return 1 if a row was inserted, 0 if it already existed
 	 */
 	@Modifying

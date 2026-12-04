@@ -7,6 +7,7 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import java.util.stream.Stream;
 
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.ourdate.api.places.provider.BoundingBox;
@@ -18,6 +19,8 @@ import com.ourdate.api.places.provider.PlaceRef;
 import com.ourdate.api.places.provider.PoiProvider;
 import com.ourdate.api.places.provider.ProviderException;
 import com.ourdate.api.places.provider.ProviderPlace;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.http.MediaType;
 import org.springframework.util.LinkedMultiValueMap;
 import org.springframework.util.MultiValueMap;
@@ -45,14 +48,22 @@ public class OverpassPoiProvider implements PoiProvider, PlaceDetailsProvider {
 	record Center(double lat, double lon) {
 	}
 
+	private static final Logger log = LoggerFactory.getLogger(OverpassPoiProvider.class);
+
 	private final RestClient rest;
+
+	/** The primary endpoint first, then the mirrors. */
+	private final List<String> endpoints;
 
 	public OverpassPoiProvider(OsmProperties properties) {
 		this(properties, OsmHttp.builder(properties));
 	}
 
 	OverpassPoiProvider(OsmProperties properties, RestClient.Builder builder) {
-		this.rest = OsmHttp.identify(builder, properties).baseUrl(properties.overpassUrl()).build();
+		this.rest = OsmHttp.identify(builder, properties).build();
+		this.endpoints = Stream.concat(Stream.of(properties.overpassUrl()), properties.overpassMirrors().stream())
+			.distinct()
+			.toList();
 	}
 
 	@Override
@@ -82,21 +93,27 @@ public class OverpassPoiProvider implements PoiProvider, PlaceDetailsProvider {
 		return run(query).stream().map(OverpassPoiProvider::toDetails).filter(Objects::nonNull).findFirst();
 	}
 
+	/** Runs the query on each endpoint in turn; the first that answers wins. */
 	private List<Element> run(String query) {
 		MultiValueMap<String, String> form = new LinkedMultiValueMap<>();
 		form.add("data", query);
-		OverpassResponse response;
-		try {
-			response = this.rest.post()
-				.contentType(MediaType.APPLICATION_FORM_URLENCODED)
-				.body(form)
-				.retrieve()
-				.body(OverpassResponse.class);
+		RestClientException last = null;
+		for (String endpoint : this.endpoints) {
+			try {
+				OverpassResponse response = this.rest.post()
+					.uri(endpoint)
+					.contentType(MediaType.APPLICATION_FORM_URLENCODED)
+					.body(form)
+					.retrieve()
+					.body(OverpassResponse.class);
+				return response == null || response.elements() == null ? List.of() : response.elements();
+			}
+			catch (RestClientException ex) {
+				log.warn("Overpass endpoint {} failed: {}", endpoint, ex.getMessage());
+				last = ex;
+			}
 		}
-		catch (RestClientException ex) {
-			throw new ProviderException("Overpass query failed", ex);
-		}
-		return response == null || response.elements() == null ? List.of() : response.elements();
+		throw new ProviderException("Overpass query failed", last);
 	}
 
 	private static ProviderPlace toPlace(Element e) {

@@ -31,7 +31,7 @@ import com.ourdate.api.places.provider.ProviderPlace;
 import com.ourdate.api.places.provider.Route;
 import com.ourdate.api.places.provider.RouteProvider;
 import com.ourdate.api.places.provider.TravelMode;
-import com.ourdate.api.user.UserProvisioner;
+import com.ourdate.api.user.ActiveUserCheck;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
@@ -58,7 +58,7 @@ class DiscoveryControllerTest {
 	JwtDecoder jwtDecoder;
 
 	@MockitoBean
-	UserProvisioner userProvisioner;
+	ActiveUserCheck activeUserCheck;
 
 	@MockitoBean
 	PlaceSearchProvider search;

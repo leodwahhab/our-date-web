@@ -9,6 +9,7 @@ import {
 import { api } from "@/lib/api/client";
 import { expectOk, problemCode, unwrap } from "@/lib/api/errors";
 import type { components } from "@/lib/api/schema";
+import { joinPath, withBasePath } from "@/lib/routes";
 
 export type Couple = components["schemas"]["CoupleResponse"];
 export type Invite = components["schemas"]["InviteResponse"];
@@ -57,7 +58,7 @@ export function normalizeInviteCode(input: string): string {
 }
 
 export function inviteLink(origin: string, code: string): string {
-  return `${origin}/join/${code}`;
+  return `${origin}${withBasePath(joinPath(code))}`;
 }
 
 /** The caller's couple, or `null` when solo (GET /api/couple answers 404 not_in_couple). */

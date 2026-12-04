@@ -2,14 +2,14 @@ import { defineConfig, devices } from "@playwright/test";
 
 /**
  * One smoke test (docs/plan-platform.md): sign in, create our couple, plan a date. It needs no
- * backend: the browser's calls to our API and Supabase are mocked with page.route, and
- * e2e/fake-supabase.mjs answers the few auth calls the Next.js server makes itself.
+ * backend: the browser's calls to our API (sign-in included) are mocked with page.route, and
+ * e2e/fake-tiles.mjs serves a blank map style.
  *
- * Ports are off the defaults (3000 / 8080 / 54321) so it can run next to a dev setup, and servers
+ * Ports are off the defaults (3000 / 8080) so it can run next to a dev setup, and servers
  * are never reused (another app on the same port would be tested by mistake).
  */
 const WEB_PORT = 3157;
-const FAKE_SUPABASE_PORT = 3159;
+const FAKE_TILES_PORT = 3159;
 /** Nothing listens here: every request to it is mocked in the test. */
 export const E2E_API_URL = "http://127.0.0.1:3158";
 
@@ -30,9 +30,9 @@ export default defineConfig({
   projects: [{ name: "chromium", use: { ...devices["Desktop Chrome"], viewport: { width: 390, height: 844 } } }],
   webServer: [
     {
-      command: "node e2e/fake-supabase.mjs",
-      url: `http://127.0.0.1:${FAKE_SUPABASE_PORT}/health`,
-      env: { FAKE_SUPABASE_PORT: String(FAKE_SUPABASE_PORT) },
+      command: "node e2e/fake-tiles.mjs",
+      url: `http://127.0.0.1:${FAKE_TILES_PORT}/health`,
+      env: { FAKE_TILES_PORT: String(FAKE_TILES_PORT) },
       reuseExistingServer: false,
     },
     {
@@ -43,9 +43,7 @@ export default defineConfig({
       env: {
         NEXT_E2E: "1",
         NEXT_PUBLIC_API_URL: E2E_API_URL,
-        NEXT_PUBLIC_SUPABASE_URL: `http://127.0.0.1:${FAKE_SUPABASE_PORT}`,
-        NEXT_PUBLIC_SUPABASE_ANON_KEY: "e2e-anon-key",
-        NEXT_PUBLIC_MAP_STYLE_URL: `http://127.0.0.1:${FAKE_SUPABASE_PORT}/style.json`,
+        NEXT_PUBLIC_MAP_STYLE_URL: `http://127.0.0.1:${FAKE_TILES_PORT}/style.json`,
         NEXT_PUBLIC_DEFAULT_CENTER: "-23.5505,-46.6333",
       },
     },

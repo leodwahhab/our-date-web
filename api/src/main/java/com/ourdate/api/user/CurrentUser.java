@@ -13,8 +13,8 @@ import java.util.UUID;
  * Resolved from the validated JWT by {@link CurrentUserArgumentResolver} and hidden from the
  * OpenAPI spec. The {@code app_user} row with this id exists by the time a controller runs.
  *
- * @param id the Supabase auth user id ({@code app_user.id})
- * @param email the email from the token, if any. Not stored by the API.
+ * @param id the user id ({@code app_user.id}, the token's {@code sub})
+ * @param email the sign-in email, from the token
  */
 public record CurrentUser(UUID id, String email) {
 

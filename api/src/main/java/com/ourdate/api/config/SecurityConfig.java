@@ -2,40 +2,57 @@ package com.ourdate.api.config;
 
 import static org.springframework.security.config.Customizer.withDefaults;
 
-import java.util.ArrayList;
+import java.nio.charset.StandardCharsets;
+import java.security.SecureRandom;
 import java.util.List;
 import java.util.UUID;
 
-import com.ourdate.api.user.UserProvisioner;
-import com.ourdate.api.user.UserProvisioningFilter;
+import javax.crypto.SecretKey;
+import javax.crypto.spec.SecretKeySpec;
+
+import com.nimbusds.jose.jwk.source.ImmutableSecret;
+import com.ourdate.api.user.ActiveUserCheck;
+import com.ourdate.api.user.ActiveUserFilter;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.http.HttpMethod;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.http.SessionCreationPolicy;
+import org.springframework.security.crypto.factory.PasswordEncoderFactories;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.oauth2.core.DelegatingOAuth2TokenValidator;
 import org.springframework.security.oauth2.core.OAuth2Error;
 import org.springframework.security.oauth2.core.OAuth2TokenValidator;
 import org.springframework.security.oauth2.core.OAuth2TokenValidatorResult;
-import org.springframework.security.oauth2.jose.jws.SignatureAlgorithm;
+import org.springframework.security.oauth2.jose.jws.MacAlgorithm;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.security.oauth2.jwt.JwtDecoder;
+import org.springframework.security.oauth2.jwt.JwtEncoder;
 import org.springframework.security.oauth2.jwt.JwtIssuerValidator;
 import org.springframework.security.oauth2.jwt.JwtTimestampValidator;
 import org.springframework.security.oauth2.jwt.NimbusJwtDecoder;
+import org.springframework.security.oauth2.jwt.NimbusJwtEncoder;
 import org.springframework.security.oauth2.server.resource.web.authentication.BearerTokenAuthenticationFilter;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.util.StringUtils;
 
 /**
- * Stateless JWT resource server. Public: health check, OpenAPI docs and the paths in
- * {@link #PUBLIC_PATHS}. Everything else needs a valid Supabase access token, and the caller's
- * {@code app_user} row is provisioned on the first authenticated request
- * ({@link UserProvisioningFilter}).
+ * Stateless JWT resource server. The API issues its own access tokens (HS256, see
+ * {@code com.ourdate.api.auth}); there is no external identity provider. Public: health check,
+ * OpenAPI docs, sign-up and sign-in. Everything else needs a valid access token for an account
+ * that still exists ({@link ActiveUserFilter}).
  */
 @Configuration(proxyBeanMethods = false)
 @EnableConfigurationProperties(AuthProperties.class)
 public class SecurityConfig {
+
+	private static final Logger log = LoggerFactory.getLogger(SecurityConfig.class);
+
+	/** HS256 needs a key of at least 256 bits. */
+	static final int MIN_SECRET_BYTES = 32;
 
 	static final String[] PUBLIC_PATHS = {
 			"/actuator/health",
@@ -47,50 +64,73 @@ public class SecurityConfig {
 			"/error",
 	};
 
+	static final String[] PUBLIC_POSTS = { "/api/auth/signup", "/api/auth/login" };
+
 	@Bean
-	SecurityFilterChain securityFilterChain(HttpSecurity http, UserProvisioner userProvisioner) throws Exception {
+	SecurityFilterChain securityFilterChain(HttpSecurity http, ActiveUserCheck activeUserCheck) throws Exception {
 		http
 			.cors(withDefaults())
 			.csrf(csrf -> csrf.disable())
 			.sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
 			.authorizeHttpRequests(auth -> auth
 				.requestMatchers(PUBLIC_PATHS).permitAll()
+				.requestMatchers(HttpMethod.POST, PUBLIC_POSTS).permitAll()
 				.anyRequest().authenticated())
 			.oauth2ResourceServer(oauth2 -> oauth2.jwt(withDefaults()))
-			.addFilterAfter(new UserProvisioningFilter(userProvisioner), BearerTokenAuthenticationFilter.class);
+			.addFilterAfter(new ActiveUserFilter(activeUserCheck), BearerTokenAuthenticationFilter.class);
 		return http.build();
 	}
 
-	/**
-	 * Supabase signs access tokens with asymmetric keys published at its JWKS endpoint (ES256 by
-	 * default, RS256 for older projects). Keys are fetched lazily, on the first token.
-	 */
+	/** BCrypt, stored with an {@code {id}} prefix so the algorithm can be upgraded later. */
 	@Bean
-	JwtDecoder jwtDecoder(AuthProperties properties) {
-		NimbusJwtDecoder decoder = NimbusJwtDecoder.withJwkSetUri(properties.jwkSetUri())
-			.jwsAlgorithm(SignatureAlgorithm.ES256)
-			.jwsAlgorithm(SignatureAlgorithm.RS256)
+	PasswordEncoder passwordEncoder() {
+		return PasswordEncoderFactories.createDelegatingPasswordEncoder();
+	}
+
+	@Bean
+	SecretKey accessTokenKey(AuthProperties properties) {
+		return accessTokenKey(properties.jwtSecret());
+	}
+
+	static SecretKey accessTokenKey(String secret) {
+		byte[] bytes;
+		if (StringUtils.hasText(secret)) {
+			bytes = secret.getBytes(StandardCharsets.UTF_8);
+			if (bytes.length < MIN_SECRET_BYTES) {
+				throw new IllegalStateException(
+						"AUTH_JWT_SECRET must be at least " + MIN_SECRET_BYTES + " bytes long");
+			}
+		}
+		else {
+			log.warn("AUTH_JWT_SECRET is not set: using a random key. Every restart signs everyone out. "
+					+ "Set it in production.");
+			bytes = new byte[MIN_SECRET_BYTES];
+			new SecureRandom().nextBytes(bytes);
+		}
+		return new SecretKeySpec(bytes, "HmacSHA256");
+	}
+
+	@Bean
+	JwtEncoder jwtEncoder(SecretKey accessTokenKey) {
+		return new NimbusJwtEncoder(new ImmutableSecret<>(accessTokenKey));
+	}
+
+	@Bean
+	JwtDecoder jwtDecoder(SecretKey accessTokenKey, AuthProperties properties) {
+		NimbusJwtDecoder decoder = NimbusJwtDecoder.withSecretKey(accessTokenKey)
+			.macAlgorithm(MacAlgorithm.HS256)
 			.build();
 		decoder.setJwtValidator(jwtValidator(properties));
 		return decoder;
 	}
 
 	static OAuth2TokenValidator<Jwt> jwtValidator(AuthProperties properties) {
-		List<OAuth2TokenValidator<Jwt>> validators = new ArrayList<>();
-		validators.add(new JwtTimestampValidator());
-		if (StringUtils.hasText(properties.issuer())) {
-			validators.add(new JwtIssuerValidator(properties.issuer()));
-		}
-		if (StringUtils.hasText(properties.audience())) {
-			String audience = properties.audience();
-			validators.add(jwt -> jwt.getAudience() != null && jwt.getAudience().contains(audience)
-					? OAuth2TokenValidatorResult.success()
-					: invalid("The aud claim must contain " + audience));
-		}
-		// Our user ids are Supabase auth user ids (uuid).
-		validators.add(jwt -> isUuid(jwt.getSubject()) ? OAuth2TokenValidatorResult.success()
-				: invalid("The sub claim must be a uuid"));
-		return new DelegatingOAuth2TokenValidator<>(validators);
+		return new DelegatingOAuth2TokenValidator<>(List.of(
+				new JwtTimestampValidator(),
+				new JwtIssuerValidator(properties.issuer()),
+				// Our user ids are app_user ids (uuid).
+				jwt -> isUuid(jwt.getSubject()) ? OAuth2TokenValidatorResult.success()
+						: invalid("The sub claim must be a uuid")));
 	}
 
 	private static OAuth2TokenValidatorResult invalid(String description) {

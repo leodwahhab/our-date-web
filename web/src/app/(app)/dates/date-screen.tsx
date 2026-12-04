@@ -27,6 +27,7 @@ import {
 import { buildMapFeatures } from "@/lib/map/features";
 import { DEFAULT_CENTER, type LatLon } from "@/lib/map/geo";
 import { placeErrorMessage, useRoute, useRouteModes, useUpsertPlace, type TravelMode } from "@/lib/places";
+import { datePath } from "@/lib/routes";
 
 // MapLibre needs the browser (WebGL, window): never render it on the server.
 const MapView = dynamic(() => import("@/components/map/map-view"), {
@@ -64,7 +65,7 @@ function fieldsFrom(draft: DateDraft): DateFields {
   };
 }
 
-/** `/dates/new` and `/dates/[id]`: the date editor in the sheet, its stops on the map. */
+/** `/dates/new` and `/dates/view?id=…`: the date editor in the sheet, its stops on the map. */
 export function DateScreen({ dateId }: { dateId: string | null }) {
   const date = useDate(dateId);
   if (dateId === null) return <DateEditorScreen date={null} />;
@@ -161,7 +162,7 @@ function DateEditorScreen({ date }: { date: OurDate | null }) {
         const created = await create.mutateAsync(fieldsFrom(draft));
         // Next.js keeps this page alive (hidden) after navigating: start fresh next time.
         setDraft(emptyDraft());
-        router.replace(`/dates/${created.id}`);
+        router.replace(datePath(created.id));
       }
     } catch (error) {
       setMessage({ kind: "error", text: dateErrorMessage(error) });

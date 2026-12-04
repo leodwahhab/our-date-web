@@ -5,6 +5,7 @@ import { useId, useState, type FormEvent } from "react";
 import { Button } from "@/components/ui/button";
 import { Input, Label } from "@/components/ui/input";
 import { normalizeInviteCode } from "@/lib/couple";
+import { joinPath } from "@/lib/routes";
 
 /** "I have an invite code": type the code, then continue on the join landing. */
 export function EnterCode() {
@@ -15,7 +16,7 @@ export function EnterCode() {
 
   function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (normalized) router.push(`/join/${encodeURIComponent(normalized)}`);
+    if (normalized) router.push(joinPath(normalized));
   }
 
   return (

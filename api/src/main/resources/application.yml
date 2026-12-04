@@ -24,26 +24,35 @@ management:
 
 ourdate:
   auth:
-    # Supabase access tokens (see SecurityConfig). Local defaults match `npx supabase start`.
-    jwk-set-uri: ${SUPABASE_JWKS_URL:http://127.0.0.1:54321/auth/v1/.well-known/jwks.json}
-    # Blank skips the issuer check. Production: https://<project-ref>.supabase.co/auth/v1
-    issuer: ${SUPABASE_JWT_ISSUER:}
-    audience: ${SUPABASE_JWT_AUDIENCE:authenticated}
-  supabase:
-    # Used only to delete auth accounts (DELETE /api/me). Blank key: skipped with a warning.
-    url: ${SUPABASE_URL:http://127.0.0.1:54321}
-    service-role-key: ${SUPABASE_SERVICE_ROLE_KEY:}
+    # The API signs its own access tokens (HS256, see SecurityConfig). At least 32 bytes.
+    # Blank: a random key per process (local dev only; every restart signs everyone out).
+    jwt-secret: ${AUTH_JWT_SECRET:}
+    issuer: ourdate-api
+    # No refresh tokens: after this, the user signs in again.
+    token-ttl: ${AUTH_TOKEN_TTL:30d}
   cors:
     allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:3000}
   places:
-    # How long POIs per map tile and provider place details are cached (in memory).
-    poi-cache-ttl: ${PLACES_POI_CACHE_TTL:1h}
+    # How long POIs per map tile and provider place details are cached (in memory). OSM data
+    # changes slowly and the public Overpass servers are flaky, so keep it long.
+    poi-cache-ttl: ${PLACES_POI_CACHE_TTL:24h}
+    # Optional: Geoapify Places as the first source of POIs, Overpass as the fallback. Blank key:
+    # Overpass only. Server-side secret.
+    geoapify:
+      api-key: ${GEOAPIFY_API_KEY:}
+    # Optional: Google Places API (New), tried after Geoapify and before Overpass, and used for the
+    # details of places it returned. Blank key: Google is not used. Server-side secret. Read the
+    # Google section of docs/deploy.md before enabling it in production (terms of service).
+    google:
+      api-key: ${GOOGLE_PLACES_API_KEY:}
     osm:
       # Generic identification for the public OSM services. Never personal.
       user-agent: ${PLACES_USER_AGENT:OurDate/0.1 (+https://github.com/ourdate)}
-      timeout: 10s
+      timeout: 15s
       photon-url: ${PHOTON_URL:https://photon.komoot.io}
       overpass-url: ${OVERPASS_URL:https://overpass-api.de/api/interpreter}
+      # Tried in order when the one above fails (comma-separated). Blank: no fallback.
+      overpass-mirrors: ${OVERPASS_MIRRORS:https://overpass.private.coffee/api/interpreter}
       # One OSRM server per mode (an OSRM instance serves one profile). Blank disables the mode.
       osrm-walk-url: ${OSRM_WALK_URL:https://routing.openstreetmap.de/routed-foot}
       osrm-drive-url: ${OSRM_DRIVE_URL:https://routing.openstreetmap.de/routed-car}

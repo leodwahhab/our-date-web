@@ -1,16 +1,15 @@
 package com.ourdate.api.couple;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-import java.util.Map;
 import java.util.UUID;
 
 import com.jayway.jsonpath.JsonPath;
+import com.ourdate.api.TestUsers;
 import com.ourdate.api.TestcontainersConfiguration;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -41,7 +40,7 @@ class CoupleIntegrationTest {
 	PartnerLookup partners;
 
 	static RequestPostProcessor as(UUID id, String name) {
-		return jwt().jwt(j -> j.subject(id.toString()).claim("user_metadata", Map.of("full_name", name)));
+		return TestUsers.signedIn(id, name);
 	}
 
 	record Person(UUID id, String name) {
