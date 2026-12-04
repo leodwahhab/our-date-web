@@ -36,6 +36,10 @@ services:
       # Overpass only.
       - key: GEOAPIFY_API_KEY
         sync: false
+      # Optional. Google Places API (New) key, tried between Geoapify and Overpass. See the Google
+      # section of docs/deploy.md (terms of service) before setting it.
+      - key: GOOGLE_PLACES_API_KEY
+        sync: false
       # Keep the JVM inside the free plan's 512 MB.
       - key: JAVA_TOOL_OPTIONS
         value: -XX:MaxRAMPercentage=75 -XX:+UseSerialGC

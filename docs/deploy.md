@@ -109,3 +109,28 @@ put Geoapify Places in front of them (Overpass stays as the fallback):
 3. Geoapify's free plan requires attribution to Geoapify and OpenStreetMap. The map shows the OSM
    credit; the privacy page names Geoapify. Add "Powered by Geoapify" near the map if you want to
    be strict about it.
+
+## Optional: Google Places for POIs
+
+Google Places API (New) can sit between Geoapify and Overpass: it answers when Geoapify fails, and
+it looks up the details of the places it returned (provider `google`, Google place id). Overpass
+stays the last resort.
+
+1. In Google Cloud Console, enable "Places API (New)" and create a key restricted to that API only.
+   Set a daily quota cap on Nearby Search and Place Details so a bug cannot run up a bill.
+2. Set `GOOGLE_PLACES_API_KEY` on the Render service (or in your local environment). It is a
+   server-side secret: never put it in the web app's variables or in the repo. Unset or blank
+   means Google is not used.
+3. One Nearby Search returns at most 20 places per tile and category (the circle around the tile,
+   cropped to the tile).
+
+**Before enabling it in production, check the Google Maps Platform terms.** As of this writing they
+conflict with how OurDate uses places:
+
+- Google content must not be shown on a non-Google map. Our map is MapLibre with OpenStreetMap tiles.
+- Only place ids may be stored indefinitely. We store a snapshot (name, address, location) in the
+  `place` table and include it in data exports; coordinates may be cached for at most 30 days.
+- Google attribution must be shown wherever its data appears.
+
+Fine for local testing; resolve these (Google map tiles, storing ids only, attribution) or keep
+the key unset in production.

@@ -30,13 +30,13 @@
 - Swapping a provider implementation needs no change outside its interface.
 
 ## Deferred (v2)
-Google Maps provider, photos, ratings aggregates, custom tags and lists.
+Google Maps tiles (Google Places data is optional, see deploy.md), photos, ratings aggregates, custom tags and lists.
 
 ## Implementation notes (for later plans)
 
 **Decisions made while building**
-- **Providers** (`com.ourdate.api.places.provider`): `PlaceSearchProvider` (Photon), `PoiProvider` (Geoapify when `GEOAPIFY_API_KEY` is set, falling back to Overpass; Overpass alone otherwise) and
-  `PlaceDetailsProvider` (both Overpass, `OverpassPoiProvider`), `RouteProvider` (OSRM). Only our own
+- **Providers** (`com.ourdate.api.places.provider`): `PlaceSearchProvider` (Photon), `PoiProvider` (a chain built in `ProviderChainConfig`: Geoapify when `GEOAPIFY_API_KEY` is set, then Google Places when `GOOGLE_PLACES_API_KEY` is set, then Overpass) and
+  `PlaceDetailsProvider` (Overpass for `osm` refs, Google for `google` refs), `RouteProvider` (OSRM). Only our own
   types cross the seam (`ProviderPlace`, `PlaceRef`, `PlaceCategory`, `TravelMode`, `Route`, `LatLon`,
   `BoundingBox`); wire formats stay in `provider.osm`. The OSM beans are declared in
   `OsmProvidersConfig`: to swap in Google, replace that one class. URLs and a generic User-Agent

@@ -40,6 +40,11 @@ ourdate:
     # Overpass only. Server-side secret.
     geoapify:
       api-key: ${GEOAPIFY_API_KEY:}
+    # Optional: Google Places API (New), tried after Geoapify and before Overpass, and used for the
+    # details of places it returned. Blank key: Google is not used. Server-side secret. Read the
+    # Google section of docs/deploy.md before enabling it in production (terms of service).
+    google:
+      api-key: ${GOOGLE_PLACES_API_KEY:}
     osm:
       # Generic identification for the public OSM services. Never personal.
       user-agent: ${PLACES_USER_AGENT:OurDate/0.1 (+https://github.com/ourdate)}

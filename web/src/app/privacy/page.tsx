@@ -85,6 +85,11 @@ export default function PrivacyPage() {
               Geoapify (powered by OpenStreetMap data): our API asks it for places in the area you are
               looking at. It receives that map area, never your account or your lists.
             </li>
+            <li>
+              Google Places (when enabled): our API may ask it for places in the area you are looking at
+              and for details of a place you open. It receives that map area or place, never your
+              account or your lists.
+            </li>
           </ul>
         </section>
 
