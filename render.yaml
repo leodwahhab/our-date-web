@@ -32,6 +32,10 @@ services:
       # Comma-separated origins (no path), e.g. https://<owner>.github.io
       - key: CORS_ALLOWED_ORIGINS
         sync: false
+      # Optional. Geoapify Places key (free plan: 3,000 credits/day). Without it POIs come from
+      # Overpass only.
+      - key: GEOAPIFY_API_KEY
+        sync: false
       # Keep the JVM inside the free plan's 512 MB.
       - key: JAVA_TOOL_OPTIONS
         value: -XX:MaxRAMPercentage=75 -XX:+UseSerialGC

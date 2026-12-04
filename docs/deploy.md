@@ -96,3 +96,16 @@ The API owns accounts; the database stores them.
   `/login`.
 
 Not built yet: password reset, email verification, changing email or password.
+
+## Optional: Geoapify for POIs
+
+By default the map's places come from the public Overpass servers, which throttle and time out. To
+put Geoapify Places in front of them (Overpass stays as the fallback):
+
+1. Create a free key at myprojects.geoapify.com (free plan: 3,000 credits/day, no card). A
+   request costs 1 credit plus 1 per 20 places returned, and tiles are cached for 24 h.
+2. Set `GEOAPIFY_API_KEY` on the Render service. It is a server-side secret: never put it in the
+   web app's variables. Unset or blank means Overpass only.
+3. Geoapify's free plan requires attribution to Geoapify and OpenStreetMap. The map shows the OSM
+   credit; the privacy page names Geoapify. Add "Powered by Geoapify" near the map if you want to
+   be strict about it.

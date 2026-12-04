@@ -35,7 +35,7 @@ Google Maps provider, photos, ratings aggregates, custom tags and lists.
 ## Implementation notes (for later plans)
 
 **Decisions made while building**
-- **Providers** (`com.ourdate.api.places.provider`): `PlaceSearchProvider` (Photon), `PoiProvider` and
+- **Providers** (`com.ourdate.api.places.provider`): `PlaceSearchProvider` (Photon), `PoiProvider` (Geoapify when `GEOAPIFY_API_KEY` is set, falling back to Overpass; Overpass alone otherwise) and
   `PlaceDetailsProvider` (both Overpass, `OverpassPoiProvider`), `RouteProvider` (OSRM). Only our own
   types cross the seam (`ProviderPlace`, `PlaceRef`, `PlaceCategory`, `TravelMode`, `Route`, `LatLon`,
   `BoundingBox`); wire formats stay in `provider.osm`. The OSM beans are declared in

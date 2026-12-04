@@ -36,6 +36,10 @@ ourdate:
     # How long POIs per map tile and provider place details are cached (in memory). OSM data
     # changes slowly and the public Overpass servers are flaky, so keep it long.
     poi-cache-ttl: ${PLACES_POI_CACHE_TTL:24h}
+    # Optional: Geoapify Places as the first source of POIs, Overpass as the fallback. Blank key:
+    # Overpass only. Server-side secret.
+    geoapify:
+      api-key: ${GEOAPIFY_API_KEY:}
     osm:
       # Generic identification for the public OSM services. Never personal.
       user-agent: ${PLACES_USER_AGENT:OurDate/0.1 (+https://github.com/ourdate)}
