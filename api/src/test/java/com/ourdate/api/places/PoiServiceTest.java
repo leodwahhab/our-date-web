@@ -120,4 +120,53 @@ class PoiServiceTest {
 		verifyNoMoreInteractions(provider);
 	}
 
+
+	@Test
+	void theGoogleMapGetsAFreshUncachedAnswerFromTheGoogleChain() {
+		PoiProvider google = mock(PoiProvider.class);
+		PoiService both = new PoiService(new com.ourdate.api.places.provider.PoiSources(provider, google),
+				new PlacesCacheConfig().cacheManager(Duration.ofHours(1)));
+		ProviderPlace g = new ProviderPlace(new PlaceRef("google", "ChIJ1"), "G", new LatLon(-23.57, -46.65),
+				PlaceCategory.CAFE, null);
+		given(google.findPois(eq(SMALL), eq(PlaceCategory.CAFE), anyInt())).willReturn(List.of(g));
+
+		assertThat(both.findPois(SMALL, PlaceCategory.CAFE, true).pois()).containsExactly(g);
+		assertThat(both.findPois(SMALL, PlaceCategory.CAFE, true).pois()).containsExactly(g);
+
+		verify(google, times(2)).findPois(eq(SMALL), eq(PlaceCategory.CAFE), anyInt());
+		verifyNoMoreInteractions(provider);
+	}
+
+	@Test
+	void theOsmMapNeverGetsTheGoogleChain() {
+		PoiProvider google = mock(PoiProvider.class);
+		PoiService both = new PoiService(new com.ourdate.api.places.provider.PoiSources(provider, google),
+				new PlacesCacheConfig().cacheManager(Duration.ofHours(1)));
+		given(provider.findPois(any(), any(), anyInt())).willReturn(List.of(cafe("N1", -23.57, -46.65)));
+
+		both.findPois(SMALL, PlaceCategory.CAFE, false);
+
+		verifyNoMoreInteractions(google);
+	}
+
+	@Test
+	void theGoogleMapFallsBackToTheCachedOsmChainWithoutGoogle() {
+		given(provider.findPois(any(), any(), anyInt())).willReturn(List.of(cafe("N1", -23.57, -46.65)));
+
+		service.findPois(SMALL, PlaceCategory.CAFE, true);
+		service.findPois(SMALL, PlaceCategory.CAFE, true);
+
+		verify(provider, times(1)).findPois(any(), any(), anyInt());
+	}
+
+	@Test
+	void googleChainFailuresAreUnavailable() {
+		PoiProvider google = mock(PoiProvider.class);
+		PoiService both = new PoiService(new com.ourdate.api.places.provider.PoiSources(provider, google),
+				new PlacesCacheConfig().cacheManager(Duration.ofHours(1)));
+		given(google.findPois(any(), any(), anyInt())).willThrow(new ProviderException("down"));
+
+		assertThatThrownBy(() -> both.findPois(SMALL, PlaceCategory.CAFE, true)).isInstanceOf(ApiException.class);
+	}
+
 }

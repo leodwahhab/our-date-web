@@ -1,0 +1,104 @@
+/* Our pins on the Google map (google-pins.ts). Same artwork and colours as the MapLibre markers. */
+
+.od-pin {
+  position: relative;
+  cursor: pointer;
+}
+
+/* Google anchors a pin's content at its bottom centre; discs are centred on the point instead. */
+.od-pin[data-anchor="center"] {
+  transform: translateY(50%);
+}
+
+.od-pin-icon {
+  position: relative;
+  line-height: 0;
+}
+
+.od-pin-icon img {
+  display: block;
+  height: auto;
+}
+
+.od-pin[data-anchor="bottom"] .od-pin-icon img {
+  width: 36px;
+}
+
+.od-pin[data-anchor="center"] .od-pin-icon img {
+  width: 28px;
+}
+
+.od-pin[data-selected="true"] .od-pin-icon::before {
+  content: "";
+  position: absolute;
+  inset: -8px;
+  border-radius: 9999px;
+  background: rgba(251, 191, 36, 0.18);
+  border: 2.5px solid #fbbf24;
+}
+
+.od-pin-badge {
+  position: absolute;
+  top: -6px;
+  right: -8px;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 2px;
+  background-size: 100% 100%;
+  color: #f4f1ec;
+  font: 700 9px/18px var(--font-sans, system-ui, sans-serif);
+  text-align: center;
+}
+
+.od-pin-badge[data-badge="both"] {
+  color: #1c1d21;
+}
+
+/* The name sits under the icon, outside its box, so the anchor stays on the icon. */
+.od-pin-label {
+  position: absolute;
+  top: calc(100% + 2px);
+  left: 50%;
+  transform: translateX(-50%);
+  display: none;
+  max-width: 9rem;
+  width: max-content;
+  color: #f4f1ec;
+  font: 700 12px/1.2 var(--font-sans, system-ui, sans-serif);
+  text-align: center;
+  text-shadow:
+    0 0 2px #1c1d21,
+    0 0 3px #1c1d21,
+    0 0 4px #1c1d21;
+  pointer-events: none;
+}
+
+.od-google-map[data-labels] .od-pin-label,
+.od-pin[data-selected="true"] .od-pin-label {
+  display: block;
+}
+
+.od-cluster {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 9999px;
+  background: #26282d;
+  border: 1.5px solid #a1a1aa;
+  color: #f4f1ec;
+  font: 700 13px/1 var(--font-sans, system-ui, sans-serif);
+  transform: translateY(50%);
+  cursor: pointer;
+}
+
+.od-cluster[data-size="m"] {
+  width: 40px;
+  height: 40px;
+}
+
+.od-cluster[data-size="l"] {
+  width: 48px;
+  height: 48px;
+}

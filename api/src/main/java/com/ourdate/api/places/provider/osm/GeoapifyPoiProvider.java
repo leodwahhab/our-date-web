@@ -120,9 +120,19 @@ public class GeoapifyPoiProvider implements PoiProvider {
 		return response == null || response.features() == null ? List.of() : response.features();
 	}
 
-	private static String describe(RestClientException ex) {
-		return ex instanceof RestClientResponseException http ? "HTTP " + http.getStatusCode().value()
-				: ex.getClass().getSimpleName();
+	/**
+	 * Why a call failed: the HTTP status, or the class of the underlying network error (e.g.
+	 * {@code HttpTimeoutException}). Never a message: those can quote the URL, which holds the key.
+	 */
+	static String describe(RestClientException ex) {
+		if (ex instanceof RestClientResponseException http) {
+			return "HTTP " + http.getStatusCode().value();
+		}
+		Throwable root = ex;
+		while (root.getCause() != null && root.getCause() != root) {
+			root = root.getCause();
+		}
+		return root.getClass().getSimpleName();
 	}
 
 	private static ProviderPlace toPlace(Feature feature, PlaceCategory category) {

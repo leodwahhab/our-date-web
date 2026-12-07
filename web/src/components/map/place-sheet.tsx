@@ -13,6 +13,7 @@ import {
 } from "@/lib/places";
 import { PlaceVisits } from "@/components/visits/place-visits";
 import { Icon, categoryIcon } from "./icons";
+import { PlaceInfoSection } from "./place-info";
 import { ActionButton, AddToDateAction, BeenHereAction, type PlaceActionContext } from "./place-actions";
 
 /** What the sheet shows: a provider place, plus our id once it exists. */
@@ -75,6 +76,8 @@ export function PlaceSheetContent({ selection, onPlaceId }: PlaceSheetContentPro
           </p>
         </div>
       </div>
+
+      <PlaceInfoSection place={place} />
 
       {partner && (partner.favorite || partner.wantToGo) && (
         <p className="flex items-center gap-2 rounded-card bg-raised px-3 py-2 text-sm font-semibold">

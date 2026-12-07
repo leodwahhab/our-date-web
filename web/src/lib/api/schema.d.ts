@@ -295,6 +295,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/places/info": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Rating, a photo, website, phone and hours of a provider place, looked up live
+         * @description Call it when someone opens a place, not for every marker: Google charges per call.
+         */
+        get: operations["getPlaceInfo"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/places/pois": {
         parameters: {
             query?: never;
@@ -618,6 +638,11 @@ export interface components {
             /** Format: date-time */
             joinedAt: string;
         };
+        /** @description Credit for a photo. Show it next to the photo, linked when a uri is given. */
+        PhotoAuthorResponse: {
+            displayName: string;
+            uri?: string;
+        };
         PlaceDetailResponse: {
             mine: components["schemas"]["PlaceFlagsResponse"];
             /** @description The partner's flags on this place. Absent when the caller is solo. */
@@ -628,12 +653,40 @@ export interface components {
             favorite: boolean;
             wantToGo: boolean;
         };
+        /** @description Live details from the provider, for the place sheet. Every field but provider is absent when unknown. */
+        PlaceInfoResponse: {
+            /** @description Opening hours as the provider writes them */
+            openingHours?: string;
+            phone?: string;
+            photo?: components["schemas"]["PlacePhotoResponse"];
+            /**
+             * @description Where the data comes from, for attribution
+             * @example google
+             */
+            provider: string;
+            /**
+             * Format: double
+             * @description Average user rating, 1 to 5
+             */
+            rating?: number;
+            /**
+             * Format: int32
+             * @description How many ratings
+             */
+            ratingCount?: number;
+            website?: string;
+        };
         PlacePartnerResponse: {
             /** @description Profile photo. Absent: show initials. */
             avatarUrl?: string;
             displayName: string;
             /** Format: uuid */
             id: string;
+        };
+        PlacePhotoResponse: {
+            authors: components["schemas"]["PhotoAuthorResponse"][];
+            /** @description Short-lived image URL: use it now, don't store it. */
+            url: string;
         };
         /** @description One of our places (created the first time someone interacted with it) */
         PlaceResponse: {
@@ -1598,6 +1651,58 @@ export interface operations {
             };
         };
     };
+    getPlaceInfo: {
+        parameters: {
+            query: {
+                /** @example google */
+                provider: string;
+                /** @example ChIJN1t_tDeuEmsRUsoyG83frY4 */
+                providerId: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description What the provider knows */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlaceInfoResponse"];
+                };
+            };
+            /** @description Bad parameters */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiProblem"];
+                };
+            };
+            /** @description place_not_found: the provider doesn't know this place */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiProblem"];
+                };
+            };
+            /** @description places_unavailable: the provider failed or its daily budget is spent */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiProblem"];
+                };
+            };
+        };
+    };
     listPois: {
         parameters: {
             query: {
@@ -1606,6 +1711,8 @@ export interface operations {
                 north: number;
                 east: number;
                 category: "RESTAURANT" | "BAR" | "CLUB" | "CAFE" | "PARK" | "THEATER" | "CINEMA" | "MUSEUM" | "OTHER";
+                /** @description The map the caller shows (default OSM) */
+                basemap?: "OSM" | "GOOGLE";
             };
             header?: never;
             path?: never;

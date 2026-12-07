@@ -36,8 +36,9 @@ services:
       # Overpass only.
       - key: GEOAPIFY_API_KEY
         sync: false
-      # Optional. Google Places API (New) key, tried between Geoapify and Overpass. See the Google
-      # section of docs/deploy.md (terms of service) before setting it.
+      # Optional. Google Places API (New) key: POIs for the Google map, rating and photo when a place
+      # is opened. Set together with the web app's NEXT_PUBLIC_GOOGLE_MAPS_API_KEY. See the Google
+      # section of docs/deploy.md before setting it.
       - key: GOOGLE_PLACES_API_KEY
         sync: false
       # Keep the JVM inside the free plan's 512 MB.
