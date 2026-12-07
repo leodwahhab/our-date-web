@@ -81,6 +81,15 @@ export default function PrivacyPage() {
             <li>Supabase: hosting for our database (including your sign-in email and password hash).</li>
             <li>GitHub Pages and Render: hosting for the website and the API.</li>
             <li>OpenStreetMap-based map tiles: your browser downloads map images from the tile provider.</li>
+            <li>
+              Geoapify (powered by OpenStreetMap data): our API asks it for places in the area you are
+              looking at. It receives that map area, never your account or your lists.
+            </li>
+            <li>
+              Google Places (when enabled): our API may ask it for places in the area you are looking at
+              and for details of a place you open. It receives that map area or place, never your
+              account or your lists.
+            </li>
           </ul>
         </section>
 
