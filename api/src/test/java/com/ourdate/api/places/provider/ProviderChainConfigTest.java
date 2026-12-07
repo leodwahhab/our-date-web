@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import java.util.List;
 
+import com.ourdate.api.places.provider.ProviderChainConfig.PlacePhotos;
 import com.ourdate.api.places.provider.google.GooglePlacesProvider;
 import com.ourdate.api.places.provider.google.GoogleProvidersConfig;
 import com.ourdate.api.places.provider.osm.GeoapifyPoiProvider;
@@ -33,27 +34,39 @@ class ProviderChainConfigTest {
 			.run(context -> {
 				assertThat(context).doesNotHaveBean(GeoapifyPoiProvider.class)
 					.doesNotHaveBean(GooglePlacesProvider.class);
-				assertThat(chain(context.getBean(PoiProvider.class))).containsExactly(OverpassPoiProvider.class);
+				PoiSources sources = context.getBean(PoiSources.class);
+				assertThat(chain(sources.osmMap())).containsExactly(OverpassPoiProvider.class);
+				assertThat(sources.googleMap()).isNull();
+				assertThat(sources.forBasemap(true)).isSameAs(sources.osmMap());
 				assertThat(chain(context.getBean(PlaceDetailsProvider.class)))
 					.containsExactly(OverpassPoiProvider.class);
+				assertThat(context.getBean(PlacePhotos.class).provider()).isEmpty();
 			});
 	}
 
 	@Test
-	void geoapifyThenGoogleThenOverpassWithBothKeys() {
+	void googleOnlyOnTheGoogleMapWithBothKeys() {
 		runner.withPropertyValues("ourdate.places.geoapify.api-key=g", "ourdate.places.google.api-key=k")
 			.run(context -> {
+				PoiSources sources = context.getBean(PoiSources.class);
+				assertThat(chain(sources.osmMap())).containsExactly(GeoapifyPoiProvider.class,
+						OverpassPoiProvider.class);
+				assertThat(chain(sources.googleMap())).containsExactly(GooglePlacesProvider.class,
+						GeoapifyPoiProvider.class, OverpassPoiProvider.class);
 				assertThat(chain(context.getBean(PoiProvider.class))).containsExactly(GeoapifyPoiProvider.class,
-						GooglePlacesProvider.class, OverpassPoiProvider.class);
+						OverpassPoiProvider.class);
 				assertThat(chain(context.getBean(PlaceDetailsProvider.class)))
 					.containsExactly(OverpassPoiProvider.class, GooglePlacesProvider.class);
+				assertThat(context.getBean(PlacePhotos.class).provider()).containsInstanceOf(GooglePlacesProvider.class);
 			});
 	}
 
 	@Test
-	void googleThenOverpassWithOnlyTheGoogleKey() {
+	void googleThenOverpassOnTheGoogleMapWithOnlyTheGoogleKey() {
 		runner.withPropertyValues("ourdate.places.google.api-key=k").run(context -> {
-			assertThat(chain(context.getBean(PoiProvider.class))).containsExactly(GooglePlacesProvider.class,
+			PoiSources sources = context.getBean(PoiSources.class);
+			assertThat(chain(sources.osmMap())).containsExactly(OverpassPoiProvider.class);
+			assertThat(chain(sources.googleMap())).containsExactly(GooglePlacesProvider.class,
 					OverpassPoiProvider.class);
 		});
 	}
@@ -61,10 +74,9 @@ class ProviderChainConfigTest {
 	@Test
 	void geoapifyThenOverpassWithOnlyTheGeoapifyKey() {
 		runner.withPropertyValues("ourdate.places.geoapify.api-key=g").run(context -> {
-			assertThat(chain(context.getBean(PoiProvider.class))).containsExactly(GeoapifyPoiProvider.class,
-					OverpassPoiProvider.class);
-			assertThat(chain(context.getBean(PlaceDetailsProvider.class)))
-				.containsExactly(OverpassPoiProvider.class);
+			PoiSources sources = context.getBean(PoiSources.class);
+			assertThat(chain(sources.osmMap())).containsExactly(GeoapifyPoiProvider.class, OverpassPoiProvider.class);
+			assertThat(sources.googleMap()).isNull();
 		});
 	}
 

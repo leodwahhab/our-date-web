@@ -1,6 +1,7 @@
 package com.ourdate.api.places;
 
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.ArgumentMatchers.isNull;
@@ -19,7 +20,10 @@ import java.util.UUID;
 
 import com.ourdate.api.config.CorsConfig;
 import com.ourdate.api.config.SecurityConfig;
+import com.ourdate.api.places.PlaceInfoService.Photo;
+import com.ourdate.api.places.PlaceInfoService.PlaceInfo;
 import com.ourdate.api.places.PoiService.PoiResult;
+import com.ourdate.api.places.provider.PlacePhoto;
 import com.ourdate.api.places.provider.BoundingBox;
 import com.ourdate.api.places.provider.LatLon;
 import com.ourdate.api.places.provider.NoRouteException;
@@ -65,6 +69,9 @@ class DiscoveryControllerTest {
 
 	@MockitoBean
 	PoiService pois;
+
+	@MockitoBean
+	PlaceInfoService info;
 
 	@MockitoBean
 	RouteProvider routes;
@@ -119,7 +126,7 @@ class DiscoveryControllerTest {
 
 	@Test
 	void listsPoisForTheBox() throws Exception {
-		given(pois.findPois(new BoundingBox(-23.6, -46.7, -23.5, -46.6), PlaceCategory.CAFE))
+		given(pois.findPois(new BoundingBox(-23.6, -46.7, -23.5, -46.6), PlaceCategory.CAFE, false))
 			.willReturn(new PoiResult(List.of(STARBUCKS), false));
 
 		mvc.perform(get("/api/places/pois").with(ana())
@@ -134,6 +141,48 @@ class DiscoveryControllerTest {
 	}
 
 	@Test
+	void asksForGooglePlacesOnlyForTheGoogleMap() throws Exception {
+		given(pois.findPois(any(), eq(PlaceCategory.CAFE), eq(true))).willReturn(new PoiResult(List.of(STARBUCKS), false));
+
+		mvc.perform(get("/api/places/pois").with(ana())
+			.param("south", "-23.6")
+			.param("west", "-46.7")
+			.param("north", "-23.5")
+			.param("east", "-46.6")
+			.param("category", "CAFE")
+			.param("basemap", "GOOGLE"))
+			.andExpect(status().isOk())
+			.andExpect(jsonPath("$.pois[0].name").value("Starbucks"));
+	}
+
+	@Test
+	void returnsLivePlaceInfo() throws Exception {
+		given(info.find(new PlaceRef("google", "ChIJabc"))).willReturn(new PlaceInfo("google", 4.6, 1234,
+				"https://bar.example", null, "Monday: Closed",
+				new Photo("https://lh3.googleusercontent.com/p/x", List.of(new PlacePhoto.Author("Ana", null)))));
+
+		mvc.perform(get("/api/places/info").with(ana()).param("provider", "google").param("providerId", "ChIJabc"))
+			.andExpect(status().isOk())
+			.andExpect(jsonPath("$.provider").value("google"))
+			.andExpect(jsonPath("$.rating").value(4.6))
+			.andExpect(jsonPath("$.ratingCount").value(1234))
+			.andExpect(jsonPath("$.photo.url").value("https://lh3.googleusercontent.com/p/x"))
+			.andExpect(jsonPath("$.photo.authors[0].displayName").value("Ana"));
+	}
+
+	@Test
+	void placeInfoErrorsAndValidation() throws Exception {
+		mvc.perform(get("/api/places/info").param("provider", "google").param("providerId", "x"))
+			.andExpect(status().isUnauthorized());
+		given(info.find(any())).willThrow(PlaceErrors.placeNotFound());
+		mvc.perform(get("/api/places/info").with(ana()).param("provider", "google").param("providerId", "gone"))
+			.andExpect(status().isNotFound())
+			.andExpect(jsonPath("$.code").value(PlaceErrors.PLACE_NOT_FOUND));
+		mvc.perform(get("/api/places/info").with(ana()).param("provider", "google").param("providerId", "../x"))
+			.andExpect(status().isBadRequest());
+	}
+
+	@Test
 	void rejectsInvertedBoxes() throws Exception {
 		mvc.perform(get("/api/places/pois").with(ana())
 			.param("south", "-23.5")
@@ -143,12 +192,12 @@ class DiscoveryControllerTest {
 			.param("category", "CAFE"))
 			.andExpect(status().isBadRequest())
 			.andExpect(jsonPath("$.code").value(PlaceErrors.INVALID_AREA));
-		verify(pois, never()).findPois(any(), any());
+		verify(pois, never()).findPois(any(), any(), anyBoolean());
 	}
 
 	@Test
 	void passesServiceErrorsThrough() throws Exception {
-		given(pois.findPois(any(), any())).willThrow(PlaceErrors.areaTooLarge());
+		given(pois.findPois(any(), any(), anyBoolean())).willThrow(PlaceErrors.areaTooLarge());
 
 		mvc.perform(get("/api/places/pois").with(ana())
 			.param("south", "-24")

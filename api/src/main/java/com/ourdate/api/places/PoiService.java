@@ -11,10 +11,12 @@ import com.ourdate.api.places.provider.LatLon;
 import com.ourdate.api.places.provider.PlaceCategory;
 import com.ourdate.api.places.provider.PlaceRef;
 import com.ourdate.api.places.provider.PoiProvider;
+import com.ourdate.api.places.provider.PoiSources;
 import com.ourdate.api.places.provider.ProviderException;
 import com.ourdate.api.places.provider.ProviderPlace;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.cache.Cache;
 import org.springframework.cache.CacheManager;
 import org.springframework.stereotype.Service;
@@ -58,14 +60,19 @@ public class PoiService {
 	public record PoiResult(List<ProviderPlace> pois, boolean truncated) {
 	}
 
-	private final PoiProvider provider;
+	private final PoiSources sources;
 
 	private final Cache cache;
 
 	private final Cache failures;
 
-	public PoiService(PoiProvider provider, CacheManager caches) {
-		this.provider = provider;
+	PoiService(PoiProvider provider, CacheManager caches) {
+		this(new PoiSources(provider, null), caches);
+	}
+
+	@Autowired
+	public PoiService(PoiSources sources, CacheManager caches) {
+		this.sources = sources;
 		this.cache = Objects.requireNonNull(caches.getCache(PlacesCacheConfig.POIS));
 		this.failures = Objects.requireNonNull(caches.getCache(PlacesCacheConfig.POI_FAILURES));
 	}
@@ -75,6 +82,15 @@ public class PoiService {
 	 * or {@code places_unavailable}
 	 */
 	public PoiResult findPois(BoundingBox box, PlaceCategory category) {
+		return findPois(box, category, false);
+	}
+
+	/**
+	 * @param googleMap the caller shows a Google map, so Google places may be returned
+	 * @throws com.ourdate.api.error.ApiException {@code area_too_large}, {@code unsupported_category}
+	 * or {@code places_unavailable}
+	 */
+	public PoiResult findPois(BoundingBox box, PlaceCategory category, boolean googleMap) {
 		if (category == PlaceCategory.OTHER) {
 			throw PlaceErrors.unsupportedCategory();
 		}
@@ -84,6 +100,10 @@ public class PoiService {
 		int maxY = index(box.north());
 		if ((long) (maxX - minX + 1) * (maxY - minY + 1) > MAX_TILES) {
 			throw PlaceErrors.areaTooLarge();
+		}
+		if (googleMap && this.sources.googleMap() != null) {
+			log.debug("POIs {} for the Google map: uncached query over {}", category, box);
+			return fresh(this.sources.googleMap(), box, category);
 		}
 
 		Map<TileKey, List<ProviderPlace>> tiles = new LinkedHashMap<>();
@@ -101,6 +121,8 @@ public class PoiService {
 				}
 			}
 		}
+		log.debug("POIs {}{}: {} tiles from the cache, {} to fetch", category,
+				googleMap ? " for the Google map (Google off)" : "", tiles.size(), missing.size());
 		if (!missing.isEmpty()) {
 			tiles.putAll(fetch(category, missing));
 		}
@@ -111,6 +133,23 @@ public class PoiService {
 			.flatMap(List::stream)
 			.filter(p -> box.contains(p.location()))
 			.forEach(p -> inBox.putIfAbsent(p.ref(), p));
+		List<ProviderPlace> all = List.copyOf(inBox.values());
+		return all.size() > RESULT_LIMIT ? new PoiResult(all.subList(0, RESULT_LIMIT), true)
+				: new PoiResult(all, false);
+	}
+
+	/** One uncached provider query over the box. */
+	private PoiResult fresh(PoiProvider chain, BoundingBox box, PlaceCategory category) {
+		List<ProviderPlace> found;
+		try {
+			found = chain.findPois(box, category, PROVIDER_LIMIT);
+		}
+		catch (ProviderException ex) {
+			log.warn("POI provider failed for {} {}: {}", category, box, ex.reason());
+			throw PlaceErrors.placesUnavailable();
+		}
+		Map<PlaceRef, ProviderPlace> inBox = new LinkedHashMap<>();
+		found.stream().filter(p -> box.contains(p.location())).forEach(p -> inBox.putIfAbsent(p.ref(), p));
 		List<ProviderPlace> all = List.copyOf(inBox.values());
 		return all.size() > RESULT_LIMIT ? new PoiResult(all.subList(0, RESULT_LIMIT), true)
 				: new PoiResult(all, false);
@@ -129,10 +168,10 @@ public class PoiService {
 		}
 		List<ProviderPlace> found;
 		try {
-			found = this.provider.findPois(union, category, PROVIDER_LIMIT);
+			found = this.sources.osmMap().findPois(union, category, PROVIDER_LIMIT);
 		}
 		catch (ProviderException ex) {
-			log.warn("POI provider failed for {} {}: {}", category, union, ex.getMessage());
+			log.warn("POI provider failed for {} {}: {}", category, union, ex.reason());
 			missing.forEach(key -> this.failures.put(key, Boolean.TRUE));
 			throw PlaceErrors.placesUnavailable();
 		}

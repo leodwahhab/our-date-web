@@ -35,7 +35,7 @@ Google Maps tiles (Google Places data is optional, see deploy.md), photos, ratin
 ## Implementation notes (for later plans)
 
 **Decisions made while building**
-- **Providers** (`com.ourdate.api.places.provider`): `PlaceSearchProvider` (Photon), `PoiProvider` (a chain built in `ProviderChainConfig`: Geoapify when `GEOAPIFY_API_KEY` is set, then Google Places when `GOOGLE_PLACES_API_KEY` is set, then Overpass) and
+- **Providers** (`com.ourdate.api.places.provider`): `PlaceSearchProvider` (Photon), `PoiProvider` (chains built in `ProviderChainConfig` as `PoiSources`: the OSM map gets Geoapify when `GEOAPIFY_API_KEY` is set, then Overpass; the Google map (`basemap=GOOGLE`, web built with `NEXT_PUBLIC_GOOGLE_MAPS_API_KEY`) gets Google Places first when `GOOGLE_PLACES_API_KEY` is set, uncached) and
   `PlaceDetailsProvider` (Overpass for `osm` refs, Google for `google` refs), `RouteProvider` (OSRM). Only our own
   types cross the seam (`ProviderPlace`, `PlaceRef`, `PlaceCategory`, `TravelMode`, `Route`, `LatLon`,
   `BoundingBox`); wire formats stay in `provider.osm`. The OSM beans are declared in

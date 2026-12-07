@@ -16,6 +16,7 @@ import {
   type MarkerKind,
 } from "@/lib/map/features";
 import { MARKER_PRECEDENCE } from "@/lib/map/precedence";
+import { BASEMAP } from "@/lib/map/basemap";
 import { DEFAULT_CENTER, isAreaTooLarge, type LatLon } from "@/lib/map/geo";
 import {
   CATEGORIES,
@@ -30,11 +31,18 @@ import { plannedMarkerInputs, useDates } from "@/lib/dates";
 import { useVisits, visitMarkerInputs } from "@/lib/visits";
 import { Welcome } from "./welcome";
 
-// MapLibre needs the browser (WebGL, window): never render it on the server.
-const MapView = dynamic(() => import("@/components/map/map-view"), {
-  ssr: false,
-  loading: () => <div className="absolute inset-0 animate-pulse bg-surface" aria-hidden="true" />,
-});
+// Both maps need the browser (WebGL, window): never render them on the server. The Google map is
+// used when a Google Maps browser key is configured (`@/lib/map/basemap`), MapLibre otherwise.
+const MapView = dynamic(
+  () =>
+    BASEMAP === "GOOGLE"
+      ? import("@/components/map/google-map-view")
+      : import("@/components/map/map-view"),
+  {
+    ssr: false,
+    loading: () => <div className="absolute inset-0 animate-pulse bg-surface" aria-hidden="true" />,
+  },
+);
 
 /**
  * Where the map opens: the browser's location if the person allows it (used only to centre the

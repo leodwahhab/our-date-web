@@ -93,7 +93,7 @@ public class PlaceService {
 		}
 		catch (ProviderException ex) {
 			log.info("Details lookup failed for {}, keeping the client snapshot: {}", clientSnapshot.ref(),
-					ex.getMessage());
+					ex.reason());
 			return Optional.empty();
 		}
 	}

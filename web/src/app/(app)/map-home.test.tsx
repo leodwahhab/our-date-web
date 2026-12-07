@@ -117,7 +117,7 @@ describe("MapHome", () => {
 
     await vi.waitFor(() => expect(mocks.props?.features).toHaveLength(2));
     expect(mocks.get).toHaveBeenCalledWith("/api/places/pois", {
-      params: { query: { south: -23.57, west: -46.66, north: -23.54, east: -46.63, category: "BAR" } },
+      params: { query: { south: -23.57, west: -46.66, north: -23.54, east: -46.63, category: "BAR", basemap: "OSM" } },
     });
 
     await userEvent.click(screen.getByRole("button", { name: "Legend and layers" }));

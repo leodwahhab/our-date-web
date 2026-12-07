@@ -8,7 +8,10 @@ import com.ourdate.api.places.provider.PlaceRef;
 import org.springframework.cache.annotation.Cacheable;
 import org.springframework.stereotype.Component;
 
-/** {@link PlaceDetailsProvider} with a cache. Failures are not cached. */
+/**
+ * {@link PlaceDetailsProvider} with a cache. Failures are not cached, and neither are Google's
+ * answers (its terms don't allow keeping place content).
+ */
 @Component
 class PlaceDetailsLookup {
 
@@ -19,7 +22,7 @@ class PlaceDetailsLookup {
 	}
 
 	/** @throws com.ourdate.api.places.provider.ProviderException if the provider fails */
-	@Cacheable(PlacesCacheConfig.PLACE_DETAILS)
+	@Cacheable(cacheNames = PlacesCacheConfig.PLACE_DETAILS, condition = "!'google'.equals(#a0.provider())")
 	public Optional<PlaceDetails> find(PlaceRef ref) {
 		return this.provider.details(ref);
 	}
