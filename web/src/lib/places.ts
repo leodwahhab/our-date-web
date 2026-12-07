@@ -8,11 +8,13 @@ import {
 import { api } from "@/lib/api/client";
 import { problemCode, unwrap } from "@/lib/api/errors";
 import type { components } from "@/lib/api/schema";
+import { BASEMAP, type Basemap } from "@/lib/map/basemap";
 import { roundBox, type BoundingBox, type LatLon } from "@/lib/map/geo";
 
 export type ProviderPlace = components["schemas"]["ProviderPlaceResponse"];
 export type Place = components["schemas"]["PlaceResponse"];
 export type PlaceDetail = components["schemas"]["PlaceDetailResponse"];
+export type PlaceInfo = components["schemas"]["PlaceInfoResponse"];
 export type PlaceFlags = components["schemas"]["PlaceFlagsResponse"];
 export type MapMarker = components["schemas"]["MapMarkerResponse"];
 export type MapMarkers = components["schemas"]["MapMarkersResponse"];
@@ -111,16 +113,23 @@ export function usePlaceSearch(query: string, near: LatLon | null) {
 /**
  * POIs of one category in the visible map area. The box is rounded outward so small pans reuse
  * the query. Resolves to `"zoom-in"` when the area is too large.
+ *
+ * `basemap` tells the API which map is shown: only the Google map may get Google places. Answers
+ * stay in this tab's memory for the session, so panning back over an area costs nothing.
  */
-export function usePois(box: BoundingBox | null, category: PlaceCategory | null) {
+export function usePois(
+  box: BoundingBox | null,
+  category: PlaceCategory | null,
+  basemap: Basemap = BASEMAP,
+) {
   const rounded = box ? roundBox(box) : null;
   return useQuery({
-    queryKey: [...placesQueryKey, "pois", category, rounded],
+    queryKey: [...placesQueryKey, "pois", category, rounded, basemap],
     queryFn: async (): Promise<ProviderPlace[] | "zoom-in"> => {
       try {
         const result = await unwrap(
           api.GET("/api/places/pois", {
-            params: { query: { ...rounded!, category: category! } },
+            params: { query: { ...rounded!, category: category!, basemap } },
           }),
         );
         return result.pois;
@@ -133,6 +142,28 @@ export function usePois(box: BoundingBox | null, category: PlaceCategory | null)
     staleTime: 30 * 60_000,
     placeholderData: (previous, previousQuery) =>
       previousQuery?.queryKey[2] === category ? previous : undefined,
+  });
+}
+
+/**
+ * Rating, a photo, website, phone and hours, looked up live when a place is opened. Only for Google
+ * places (OpenStreetMap ones have no ratings or photos), and fetched once per place per session:
+ * Google charges per lookup and its terms don't allow keeping the answer.
+ */
+export function usePlaceInfo(place: { provider: string; providerId: string } | null) {
+  const enabled = place?.provider === "google";
+  return useQuery({
+    queryKey: [...placesQueryKey, "info", place?.provider ?? null, place?.providerId ?? null],
+    queryFn: () =>
+      unwrap(
+        api.GET("/api/places/info", {
+          params: { query: { provider: place!.provider, providerId: place!.providerId } },
+        }),
+      ),
+    enabled,
+    staleTime: Infinity,
+    gcTime: 30 * 60_000,
+    retry: false,
   });
 }
 

@@ -40,11 +40,15 @@ ourdate:
     # Overpass only. Server-side secret.
     geoapify:
       api-key: ${GEOAPIFY_API_KEY:}
-    # Optional: Google Places API (New), tried after Geoapify and before Overpass, and used for the
-    # details of places it returned. Blank key: Google is not used. Server-side secret. Read the
-    # Google section of docs/deploy.md before enabling it in production (terms of service).
+    # Optional: Google Places API (New). Serves the POIs of the Google map (web app built with
+    # NEXT_PUBLIC_GOOGLE_MAPS_API_KEY), then rating, photo and details when a Google place is opened.
+    # Blank key: Google is not used. Server-side secret. See the Google section of docs/deploy.md.
     google:
       api-key: ${GOOGLE_PLACES_API_KEY:}
+      # Daily call budgets per instance, sized to stay inside Google's free monthly usage.
+      searches-per-day: ${GOOGLE_PLACES_SEARCHES_PER_DAY:150}
+      details-per-day: ${GOOGLE_PLACES_DETAILS_PER_DAY:30}
+      photos-per-day: ${GOOGLE_PLACES_PHOTOS_PER_DAY:30}
     osm:
       # Generic identification for the public OSM services. Never personal.
       user-agent: ${PLACES_USER_AGENT:OurDate/0.1 (+https://github.com/ourdate)}

@@ -86,9 +86,10 @@ export default function PrivacyPage() {
               looking at. It receives that map area, never your account or your lists.
             </li>
             <li>
-              Google Places (when enabled): our API may ask it for places in the area you are looking at
-              and for details of a place you open. It receives that map area or place, never your
-              account or your lists.
+              Google Maps and Google Places (when enabled): your browser loads the map from Google, which
+              receives your IP address and the area you are looking at. Our API asks Google for places in
+              that area and for details of a place you open. Google never receives your account or your
+              lists.
             </li>
           </ul>
         </section>

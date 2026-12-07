@@ -920,6 +920,75 @@
         "tags" : [ "place-controller" ]
       }
     },
+    "/api/places/info" : {
+      "get" : {
+        "description" : "Call it when someone opens a place, not for every marker: Google charges per call.",
+        "operationId" : "getPlaceInfo",
+        "parameters" : [ {
+          "example" : "google",
+          "in" : "query",
+          "name" : "provider",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "pattern" : "[a-z][a-z0-9_-]{1,31}"
+          }
+        }, {
+          "example" : "ChIJN1t_tDeuEmsRUsoyG83frY4",
+          "in" : "query",
+          "name" : "providerId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "pattern" : "[A-Za-z0-9_:.\\-]{1,128}"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PlaceInfoResponse"
+                }
+              }
+            },
+            "description" : "What the provider knows"
+          },
+          "400" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiProblem"
+                }
+              }
+            },
+            "description" : "Bad parameters"
+          },
+          "404" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiProblem"
+                }
+              }
+            },
+            "description" : "place_not_found: the provider doesn't know this place"
+          },
+          "503" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiProblem"
+                }
+              }
+            },
+            "description" : "places_unavailable: the provider failed or its daily budget is spent"
+          }
+        },
+        "summary" : "Rating, a photo, website, phone and hours of a provider place, looked up live",
+        "tags" : [ "discovery-controller" ]
+      }
+    },
     "/api/places/pois" : {
       "get" : {
         "operationId" : "listPois",
@@ -970,6 +1039,17 @@
           "schema" : {
             "type" : "string",
             "enum" : [ "RESTAURANT", "BAR", "CLUB", "CAFE", "PARK", "THEATER", "CINEMA", "MUSEUM", "OTHER" ]
+          }
+        }, {
+          "description" : "The map the caller shows (default OSM)",
+          "in" : "query",
+          "name" : "basemap",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "default" : "OSM",
+            "description" : "Which map the caller shows. Google places are only returned to the Google map.",
+            "enum" : [ "OSM", "GOOGLE" ]
           }
         } ],
         "responses" : {
@@ -1905,6 +1985,19 @@
         },
         "required" : [ "displayName", "id", "joinedAt" ]
       },
+      "PhotoAuthorResponse" : {
+        "type" : "object",
+        "description" : "Credit for a photo. Show it next to the photo, linked when a uri is given.",
+        "properties" : {
+          "displayName" : {
+            "type" : "string"
+          },
+          "uri" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "displayName" ]
+      },
       "PlaceDetailResponse" : {
         "type" : "object",
         "properties" : {
@@ -1933,6 +2026,41 @@
         },
         "required" : [ "favorite", "wantToGo" ]
       },
+      "PlaceInfoResponse" : {
+        "type" : "object",
+        "description" : "Live details from the provider, for the place sheet. Every field but provider is absent when unknown.",
+        "properties" : {
+          "openingHours" : {
+            "type" : "string",
+            "description" : "Opening hours as the provider writes them"
+          },
+          "phone" : {
+            "type" : "string"
+          },
+          "photo" : {
+            "$ref" : "#/components/schemas/PlacePhotoResponse"
+          },
+          "provider" : {
+            "type" : "string",
+            "description" : "Where the data comes from, for attribution",
+            "example" : "google"
+          },
+          "rating" : {
+            "type" : "number",
+            "format" : "double",
+            "description" : "Average user rating, 1 to 5"
+          },
+          "ratingCount" : {
+            "type" : "integer",
+            "format" : "int32",
+            "description" : "How many ratings"
+          },
+          "website" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "provider" ]
+      },
       "PlacePartnerResponse" : {
         "type" : "object",
         "properties" : {
@@ -1949,6 +2077,22 @@
           }
         },
         "required" : [ "displayName", "id" ]
+      },
+      "PlacePhotoResponse" : {
+        "type" : "object",
+        "properties" : {
+          "authors" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/PhotoAuthorResponse"
+            }
+          },
+          "url" : {
+            "type" : "string",
+            "description" : "Short-lived image URL: use it now, don't store it."
+          }
+        },
+        "required" : [ "authors", "url" ]
       },
       "PlaceResponse" : {
         "type" : "object",

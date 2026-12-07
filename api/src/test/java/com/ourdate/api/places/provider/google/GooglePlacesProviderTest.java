@@ -17,6 +17,7 @@ import com.ourdate.api.places.provider.BoundingBox;
 import com.ourdate.api.places.provider.LatLon;
 import com.ourdate.api.places.provider.PlaceCategory;
 import com.ourdate.api.places.provider.PlaceDetails;
+import com.ourdate.api.places.provider.PlacePhoto;
 import com.ourdate.api.places.provider.PlaceRef;
 import com.ourdate.api.places.provider.ProviderException;
 import com.ourdate.api.places.provider.ProviderPlace;
@@ -33,7 +34,7 @@ class GooglePlacesProviderTest {
 
 	static final String KEY = "secret-test-key";
 
-	static final GooglePlacesProperties PROPERTIES = new GooglePlacesProperties(KEY, "https://google.test/v1", null);
+	static final GooglePlacesProperties PROPERTIES = new GooglePlacesProperties(KEY, "https://google.test/v1", null, null, null, null);
 
 	static final BoundingBox BOX = new BoundingBox(-23.6, -46.68, -23.54, -46.64);
 
@@ -41,7 +42,9 @@ class GooglePlacesProviderTest {
 
 	MockRestServiceServer server = MockRestServiceServer.bindTo(builder).build();
 
-	GooglePlacesProvider provider = new GooglePlacesProvider(PROPERTIES, builder);
+	GoogleUsageGuard guard = new GoogleUsageGuard(java.util.Map.of(), java.time.Clock.systemUTC());
+
+	GooglePlacesProvider provider = new GooglePlacesProvider(PROPERTIES, builder, guard);
 
 	static String place(String id, String name, double lat, double lon) {
 		return """
@@ -118,7 +121,11 @@ class GooglePlacesProviderTest {
 					{"id":"ChIJabc","displayName":{"text":"Bar B"},"location":{"latitude":-23.57,"longitude":-46.65},
 					 "formattedAddress":"R. Augusta, 100","types":["pub","bar","point_of_interest"],
 					 "websiteUri":"https://bar.example","nationalPhoneNumber":"(11) 1234-5678",
-					 "regularOpeningHours":{"weekdayDescriptions":["Monday: Closed","Tuesday: 6:00 PM – 1:00 AM"]}}
+					 "regularOpeningHours":{"weekdayDescriptions":["Monday: Closed","Tuesday: 6:00 PM – 1:00 AM"]},
+					 "rating":4.6,"userRatingCount":1234,
+					 "photos":[{"name":"places/ChIJabc/photos/p1","widthPx":4032,
+					   "authorAttributions":[{"displayName":"Ana","uri":"https://maps.google.com/ana","photoUri":"//lh3"}]},
+					  {"name":"places/ChIJabc/photos/p2"}]}
 					""", MediaType.APPLICATION_JSON));
 
 		Optional<PlaceDetails> details = provider.details(new PlaceRef("google", "ChIJabc"));
@@ -130,6 +137,10 @@ class GooglePlacesProviderTest {
 			assertThat(d.website()).isEqualTo("https://bar.example");
 			assertThat(d.phone()).isEqualTo("(11) 1234-5678");
 			assertThat(d.openingHours()).isEqualTo("Monday: Closed; Tuesday: 6:00 PM – 1:00 AM");
+			assertThat(d.rating()).isEqualTo(4.6);
+			assertThat(d.ratingCount()).isEqualTo(1234);
+			assertThat(d.photo().name()).isEqualTo("places/ChIJabc/photos/p1");
+			assertThat(d.photo().authors()).containsExactly(new PlacePhoto.Author("Ana", "https://maps.google.com/ana"));
 		});
 	}
 
@@ -164,6 +175,50 @@ class GooglePlacesProviderTest {
 	void unmatchedTypesAreOther() {
 		assertThat(GooglePlacesProvider.categoryOf(List.of("gym"))).isEqualTo(PlaceCategory.OTHER);
 		assertThat(GooglePlacesProvider.categoryOf(null)).isEqualTo(PlaceCategory.OTHER);
+	}
+
+
+	@Test
+	void photoUrlsComeWithoutTheKeyAndWithoutFollowingTheRedirect() {
+		server.expect(requestTo("https://google.test/v1/places/ChIJabc/photos/p1/media?maxWidthPx=800&skipHttpRedirect=true"))
+			.andExpect(method(HttpMethod.GET))
+			.andExpect(header("X-Goog-Api-Key", KEY))
+			.andRespond(withSuccess("{\"name\":\"places/ChIJabc/photos/p1/media\",\"photoUri\":\"https://lh3.googleusercontent.com/x\"}",
+					MediaType.APPLICATION_JSON));
+
+		assertThat(provider.photoUrl(new PlacePhoto("places/ChIJabc/photos/p1", List.of()), 800))
+			.contains("https://lh3.googleusercontent.com/x");
+		server.verify();
+	}
+
+	@Test
+	void malformedPhotoNamesAreNotRequested() {
+		server.expect(never(), requestTo(Matchers.anything()));
+
+		assertThat(provider.photoUrl(new PlacePhoto("../../places:searchNearby", List.of()), 800)).isEmpty();
+		server.verify();
+	}
+
+	@Test
+	void aSpentBudgetMakesNoCall() {
+		GooglePlacesProvider capped = new GooglePlacesProvider(PROPERTIES, builder,
+				new GoogleUsageGuard(java.util.Map.of(GoogleUsageGuard.Sku.NEARBY_SEARCH, 0), java.time.Clock.systemUTC()));
+		server.expect(never(), requestTo(Matchers.anything()));
+
+		assertThatThrownBy(() -> capped.findPois(BOX, PlaceCategory.CAFE, 20)).isInstanceOf(ProviderException.class);
+		server.verify();
+	}
+
+
+	@Test
+	void failuresCarryGooglesOwnReason() {
+		server.expect(requestTo("https://google.test/v1/places:searchNearby"))
+			.andRespond(withStatus(HttpStatus.FORBIDDEN).contentType(MediaType.APPLICATION_JSON)
+				.body("{\"error\":{\"code\":403,\"status\":\"PERMISSION_DENIED\",\"message\":\"Places API (New) has not been used in project 123 before or it is disabled.\"}}"));
+
+		assertThatThrownBy(() -> provider.findPois(BOX, PlaceCategory.BAR, 10)).isInstanceOf(ProviderException.class)
+			.hasMessage("Google Nearby Search failed (HTTP 403 PERMISSION_DENIED: Places API (New) has not been used in project 123 before or it is disabled.)")
+			.hasMessageNotContaining(KEY);
 	}
 
 }

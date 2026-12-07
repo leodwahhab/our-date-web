@@ -110,27 +110,44 @@ put Geoapify Places in front of them (Overpass stays as the fallback):
    credit; the privacy page names Geoapify. Add "Powered by Geoapify" near the map if you want to
    be strict about it.
 
-## Optional: Google Places for POIs
+## Optional: the Google map with Google places
 
-Google Places API (New) can sit between Geoapify and Overpass: it answers when Geoapify fails, and
-it looks up the details of the places it returned (provider `google`, Google place id). Overpass
-stays the last resort.
+With two keys the app shows the Google map, our own pins named from Google Places, and a rating
+and photo when someone opens a place. Without them it stays on MapLibre + OpenStreetMap.
 
-1. In Google Cloud Console, enable "Places API (New)" and create a key restricted to that API only.
-   Set a daily quota cap on Nearby Search and Place Details so a bug cannot run up a bill.
-2. Set `GOOGLE_PLACES_API_KEY` on the Render service (or in your local environment). It is a
-   server-side secret: never put it in the web app's variables or in the repo. Unset or blank
-   means Google is not used.
-3. One Nearby Search returns at most 20 places per tile and category (the circle around the tile,
-   cropped to the tile).
+| Where | Variable | Key |
+|---|---|---|
+| Web app (GitHub repository variable) | `NEXT_PUBLIC_GOOGLE_MAPS_API_KEY` | Browser key, **Maps JavaScript API** only, restricted to the site's address (HTTP referrer) |
+| Web app (GitHub repository variable) | `NEXT_PUBLIC_GOOGLE_MAP_ID` | Map ID from Cloud console > Map management (vector, dark). Default `DEMO_MAP_ID` is for development only |
+| API (Render) | `GOOGLE_PLACES_API_KEY` | Server key, **Places API (New)** only. Secret: never in the web app or the repo |
 
-**Before enabling it in production, check the Google Maps Platform terms.** As of this writing they
-conflict with how OurDate uses places:
+Set both or neither. The web app tells the API which map it shows (`basemap=GOOGLE`), and the API
+returns Google places only then, because Google's terms allow its places only on a Google map.
 
-- Google content must not be shown on a non-Google map. Our map is MapLibre with OpenStreetMap tiles.
-- Only place ids may be stored indefinitely. We store a snapshot (name, address, location) in the
-  `place` table and include it in data exports; coordinates may be cached for at most 30 days.
-- Google attribution must be shown wherever its data appears.
+**Setup**
+1. Create both keys with the restrictions above. On the Map ID's map style, hide Google's own
+   business icons ("Points of interest > Business") so only our pins show.
+2. In Cloud console > Quotas, cap Nearby Search, Place Details and Place Photos per day, and add
+   a budget alert. That is the hard limit.
+3. The API also has its own daily budgets per instance (`GOOGLE_PLACES_SEARCHES_PER_DAY` 150,
+   `GOOGLE_PLACES_DETAILS_PER_DAY` 30, `GOOGLE_PLACES_PHOTOS_PER_DAY` 30), sized to stay inside
+   Google's free monthly usage. When the search budget is spent, the Google map falls back to
+   Geoapify/Overpass places; when the details or photo budget is spent, the sheet shows no rating
+   or photo.
 
-Fine for local testing; resolve these (Google map tiles, storing ids only, attribution) or keep
-the key unset in production.
+**What it costs** (free monthly usage per product, as of late 2026; check the pricing page)
+- Map: one load per visit to the map, 10,000 free. Panning and zooming are free.
+- Pins: one Nearby Search (Pro tier: id, name, location, address only) per map pause with a
+  category chip on, at most 20 places, 5,000 free. Not cached on the server: Google's terms don't
+  allow keeping its place names. The browser reuses answers within a session.
+- Opening a Google place: one Place Details (Enterprise tier: rating, photo, website, phone,
+  hours), about 1,000 free, plus one photo. Saving a Google place for the first time makes one
+  more details call to verify it.
+
+**Still not compliant: storage.** When someone saves, visits or plans a Google place, the
+`place` table keeps a snapshot (name, address, location), and exports include it. Google allows
+keeping only place ids (and coordinates for 30 days). Fine for a small test; fix before a real
+launch by storing only the id for `google` places and fetching the rest live.
+
+Attribution: the Google map shows Google's logo, and the place sheet credits Google and the photo's
+author, as the terms require.

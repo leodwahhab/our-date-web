@@ -9,7 +9,11 @@ import java.util.List;
 import java.util.Optional;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.springframework.boot.test.system.CapturedOutput;
+import org.springframework.boot.test.system.OutputCaptureExtension;
 
+@ExtendWith(OutputCaptureExtension.class)
 class FirstMatchPlaceDetailsProviderTest {
 
 	static final PlaceRef REF = new PlaceRef("google", "ChIJabc");
@@ -45,6 +49,18 @@ class FirstMatchPlaceDetailsProviderTest {
 		given(second.details(REF)).willReturn(Optional.empty());
 
 		assertThat(provider.details(REF)).isEmpty();
+	}
+
+	@Test
+	void logsWhoAnsweredAndWhoFailed(CapturedOutput output) {
+		given(first.details(REF)).willReturn(Optional.empty());
+		given(second.details(REF)).willReturn(Optional.of(DETAILS));
+		provider.details(REF);
+		assertThat(output).contains("Details PlaceRef[provider=google, providerId=ChIJabc]:").contains("(2/2) answered in");
+
+		given(second.details(REF)).willThrow(new ProviderException("Google Place Details failed (HTTP 403 PERMISSION_DENIED)"));
+		org.assertj.core.api.Assertions.assertThatThrownBy(() -> provider.details(REF)).isInstanceOf(ProviderException.class);
+		assertThat(output).contains("(2/2) failed after").contains("HTTP 403 PERMISSION_DENIED");
 	}
 
 }
